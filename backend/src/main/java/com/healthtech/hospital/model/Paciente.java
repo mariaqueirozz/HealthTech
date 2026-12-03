@@ -26,6 +26,11 @@ public class Paciente {
     @Email
     private String email;
 
+    /** Compara pela identidade do objeto ou, se já persistidos, pelo id. */
+    public boolean mesmoPaciente(Paciente outro) {
+        return outro != null && (this == outro || (id != null && id.equals(outro.getId())));
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

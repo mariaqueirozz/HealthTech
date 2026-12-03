@@ -32,6 +32,11 @@ public abstract class Profissional {
     @Email
     private String email;
 
+    /** Compara pela identidade do objeto ou, se já persistidos, pelo id. */
+    public boolean mesmoProfissional(Profissional outro) {
+        return outro != null && (this == outro || (id != null && id.equals(outro.getId())));
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

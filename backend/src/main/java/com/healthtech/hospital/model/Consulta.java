@@ -4,6 +4,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.healthtech.hospital.exception.RegraDeNegocioException;
 import com.healthtech.hospital.model.enums.StatusConsulta;
 import jakarta.persistence.*;
+import java.util.EnumSet;
+import java.util.Set;
+
 @Entity
 public abstract class Consulta extends Atendimento {
 
@@ -15,13 +18,28 @@ public abstract class Consulta extends Atendimento {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String observacoes;
 
+    public static final int DURACAO_PADRAO_MINUTOS = 30;
+
+    /** Situações em que a consulta ainda reserva o horário. */
+    private static final Set<StatusConsulta> SITUACOES_QUE_OCUPAM_AGENDA =
+            EnumSet.of(StatusConsulta.AGENDADA, StatusConsulta.CONFIRMADA, StatusConsulta.EM_ATENDIMENTO);
+
+    @Override
+    protected int duracaoPadraoMinutos() { return DURACAO_PADRAO_MINUTOS; }
+
+    @Override
+    public String getSituacao() { return status.name(); }
+
+    @Override
+    public boolean isOcupaAgenda() { return SITUACOES_QUE_OCUPAM_AGENDA.contains(status); }
+
     private void mudarPara(StatusConsulta novo) {
         if (!status.podeIrPara(novo)) {
             throw new RegraDeNegocioException("Não é possível alterar a consulta de " + status + " para " + novo + ".");
         }
         status = novo;
     }
- @Override
+    @Override
     public void confirmar() { mudarPara(StatusConsulta.CONFIRMADA); }
 
     @Override
