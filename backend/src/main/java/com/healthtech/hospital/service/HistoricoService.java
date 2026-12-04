@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.Collection;
 
 @Service
 public class HistoricoService {
@@ -77,6 +78,55 @@ public class HistoricoService {
                 emergencias,
                 cirurgias,
                 internacoes,
+                totalPorModalidade
+        );
+    }
+
+    public static HistoricoPaciente montar(
+            Paciente paciente,
+            Collection<Atendimento> atendimentos,
+            Collection<Internacao> internacoes) {
+
+        List<Atendimento> doPaciente = atendimentos.stream()
+                .filter(a -> a.getPaciente() != null
+                        && Objects.equals(a.getPaciente().getId(), paciente.getId()))
+                .sorted(Comparator.comparing(
+                        Atendimento::getDataHora,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        List<Internacao> internacoesPaciente = internacoes.stream()
+                .filter(i -> i.getPaciente() != null
+                        && Objects.equals(i.getPaciente().getId(), paciente.getId()))
+                .sorted(Comparator.comparing(
+                        Internacao::getDataEntrada,
+                        Comparator.nullsLast(Comparator.<LocalDate>reverseOrder())))
+                .toList();
+
+        List<Atendimento> consultas = doPaciente.stream()
+                .filter(a -> "CONSULTA_ROTINA".equals(a.getModalidade())
+                        || "CONSULTA_ESPECIALIZADA".equals(a.getModalidade()))
+                .toList();
+
+        List<Atendimento> emergencias = doPaciente.stream()
+                .filter(a -> "EMERGENCIA".equals(a.getModalidade()))
+                .toList();
+
+        List<Atendimento> cirurgias = doPaciente.stream()
+                .filter(a -> "CIRURGIA".equals(a.getModalidade()))
+                .toList();
+
+        Map<String, Long> totalPorModalidade = doPaciente.stream()
+                .collect(Collectors.groupingBy(
+                        Atendimento::getModalidade,
+                        Collectors.counting()));
+
+        return new HistoricoPaciente(
+                paciente,
+                consultas,
+                emergencias,
+                cirurgias,
+                internacoesPaciente,
                 totalPorModalidade
         );
     }
