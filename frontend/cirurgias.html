@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cirurgias - HealthTech</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <aside id="menu" class="sidebar"></aside>
+
+  <main class="main">
+    <h1 class="page-title">Procedimentos cirúrgicos</h1>
+    <p class="subtitle">Agendamento com controle da sala cirúrgica e da habilitação do cirurgião.</p>
+
+    <div class="toolbar">
+      <input type="text" class="search" id="busca" placeholder="Buscar" aria-label="Buscar cirurgias">
+      <select id="f-cirurgiao" class="form-control" aria-label="Filtrar por cirurgião"></select>
+      <select id="f-status" class="form-control" aria-label="Filtrar por situação">
+        <option value="">Todas as situações</option>
+        <option value="AGENDADO">Agendado</option>
+        <option value="EM_ANDAMENTO">Em andamento</option>
+        <option value="CONCLUIDO">Concluído</option>
+        <option value="CANCELADO">Cancelado</option>
+      </select>
+      <button type="button" class="btn" id="nova">Nova cirurgia</button>
+    </div>
+
+    <div class="content-grid">
+      <section class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Paciente</th>
+              <th>Cirurgião</th>
+              <th>Procedimento</th>
+              <th>Sala</th>
+              <th>Data e horário</th>
+              <th>Situação</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2 class="form-title" id="titulo-form">Agendar cirurgia</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="paciente">Paciente</label>
+            <select id="paciente" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="cirurgiao">Cirurgião</label>
+            <select id="cirurgiao" class="form-control" required></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tipoCirurgia">Tipo de cirurgia</label>
+              <input type="text" id="tipoCirurgia" class="form-control" placeholder="Ex.: Ortopedia" required>
+            </div>
+            <div class="form-group">
+              <label for="sala">Sala cirúrgica</label>
+              <input type="text" id="sala" class="form-control" list="salas" placeholder="Ex.: Sala 1" required>
+              <datalist id="salas">
+                <option value="Sala 1"><option value="Sala 2"><option value="Sala 3">
+              </datalist>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="data">Data</label>
+              <input type="date" id="data" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="horario">Horário</label>
+              <input type="time" id="horario" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="duracao">Duração prevista (minutos)</label>
+            <input type="number" id="duracao" class="form-control" min="5" max="720" step="5" value="120">
+          </div>
+          <div class="form-group">
+            <label for="descricao">Descrição do procedimento</label>
+            <input type="text" id="descricao" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="obsPre">Observações pré-operatórias</label>
+            <textarea id="obsPre" class="form-control"></textarea>
+          </div>
+          <p class="muted" id="dica-habilitacao"></p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-sec" id="cancelar">Limpar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const lista = $('lista');
+    let cirurgias = [];
+    let cirurgioes = [];
+    let editandoId = null;
+
+    const ACOES = {
+      AGENDADO: [['iniciar', 'Iniciar'], ['editar', 'Editar'], ['cancelar', 'Cancelar']],
+      EM_ANDAMENTO: [['concluir', 'Concluir'], ['observacoes', 'Pós-operatório']],
+      CONCLUIDO: [['observacoes', 'Pós-operatório']]
+    };
+
+    async function carregarCadastros() {
+      try {
+        const [pacientes, profissionais] = await Promise.all([api.get('/pacientes'), api.get('/profissionais')]);
+        cirurgioes = profissionais.filter(p => p.tipo === 'CIRURGIAO');
+        preencherSelect($('paciente'), pacientes, p => p.nome, 'Selecione...');
+        preencherSelect($('cirurgiao'), cirurgioes, descreverProfissional, 'Selecione...');
+        preencherSelect($('f-cirurgiao'), cirurgioes, descreverProfissional, 'Todos os cirurgiões');
+      } catch (e) { tratarErro(e); }
+    }
+
+    async function carregar() {
+      try {
+        cirurgias = await api.get('/procedimentos-cirurgicos' + query({
+          cirurgiaoId: $('f-cirurgiao').value,
+          status: $('f-status').value
+        }));
+        cirurgias.sort((a, b) => String(a.dataHora).localeCompare(String(b.dataHora)));
+        lista.innerHTML = cirurgias.length ? cirurgias.map(c => `
+          <tr>
+            <td>${esc(c.paciente.nome)}</td>
+            <td>${esc(descreverProfissional(c.profissional))}</td>
+            <td>${esc(c.descricao)}<br><span class="muted">${esc(c.tipoCirurgia)}</span></td>
+            <td>${esc(c.salaCirurgica || '—')}</td>
+            <td>${formatarData(c.dataHora)}<br><span class="muted">${formatarHora(c.dataHora)} às ${formatarHora(c.horarioTermino)}</span></td>
+            <td>${selo(c.status)}</td>
+            <td class="acoes">
+              ${(ACOES[c.status] || []).map(([acao, nome]) =>
+                `<button class="btn-small ${acao === 'cancelar' ? 'perigo' : ''}" data-acao="${acao}" data-id="${c.id}">${nome}</button>`).join('')}
+              ${c.observacoesPosOperatorias ? `<div class="muted">Obs: ${esc(c.observacoesPosOperatorias.substring(0, 40))}</div>` : ''}
+            </td>
+          </tr>`).join('') : linhaVazia(7);
+      } catch (e) { tratarErro(e); }
+    }
+
+    function mostrarHabilitacao() {
+      const c = cirurgioes.find(x => x.id === Number($('cirurgiao').value));
+      $('dica-habilitacao').textContent = !c ? '' : (c.areaCirurgica.toLowerCase() === 'geral'
+        ? 'Cirurgião geral: habilitado para qualquer tipo de cirurgia.'
+        : `Habilitado apenas para cirurgias de ${c.areaCirurgica}.`);
+      if (c && !editandoId && !$('tipoCirurgia').value && c.areaCirurgica.toLowerCase() !== 'geral') {
+        $('tipoCirurgia').value = c.areaCirurgica;
+      }
+    }
+
+    function limpar() {
+      $('form').reset();
+      editandoId = null;
+      $('titulo-form').textContent = 'Agendar cirurgia';
+      mostrarHabilitacao();
+    }
+
+    lista.addEventListener('click', async (e) => {
+      const botao = e.target.closest('button[data-acao]');
+      if (!botao) return;
+      const c = cirurgias.find(x => x.id === Number(botao.dataset.id));
+      const acao = botao.dataset.acao;
+      try {
+        if (acao === 'editar') {
+          editandoId = c.id;
+          $('paciente').value = c.paciente.id;
+          $('cirurgiao').value = c.profissional.id;
+          $('tipoCirurgia').value = c.tipoCirurgia;
+          $('sala').value = c.salaCirurgica || '';
+          $('data').value = c.dataHora.substring(0, 10);
+          $('horario').value = formatarHora(c.dataHora);
+          $('duracao').value = c.duracaoMinutos;
+          $('descricao').value = c.descricao;
+          $('obsPre').value = c.observacoesPreOperatorias || '';
+          $('titulo-form').textContent = 'Reagendar cirurgia';
+          mostrarHabilitacao();
+          return;
+        }
+        if (acao === 'observacoes') {
+          const texto = prompt('Observações pós-operatórias:', c.observacoesPosOperatorias || '');
+          if (texto === null) return;
+          await api.patch(`/procedimentos-cirurgicos/${c.id}/observacoes`, { observacoes: texto });
+          avisar('Observações registradas.');
+        } else {
+          if (acao === 'cancelar' && !confirm('Cancelar esta cirurgia? A sala será liberada.')) return;
+          await api.patch(`/procedimentos-cirurgicos/${c.id}/${acao}`);
+          avisar('Situação do procedimento atualizada.');
+        }
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = {
+        tipo: 'CIRURGIA',
+        pacienteId: Number($('paciente').value),
+        profissionalId: Number($('cirurgiao').value),
+        dataHora: juntarDataHora($('data').value, $('horario').value),
+        duracaoMinutos: Number($('duracao').value) || null,
+        tipoCirurgia: $('tipoCirurgia').value.trim(),
+        salaCirurgica: $('sala').value.trim(),
+        descricao: $('descricao').value.trim(),
+        observacoesPreOperatorias: $('obsPre').value.trim()
+      };
+      try {
+        if (editandoId) {
+          await api.put('/procedimentos-cirurgicos/' + editandoId, dados);
+          avisar('Cirurgia reagendada.');
+        } else {
+          await api.post('/procedimentos-cirurgicos', dados);
+          avisar('Cirurgia agendada.');
+        }
+        limpar();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
+
+    $('cirurgiao').addEventListener('change', mostrarHabilitacao);
+    ['f-cirurgiao', 'f-status'].forEach(id => $(id).addEventListener('change', carregar));
+    $('cancelar').addEventListener('click', limpar);
+    $('nova').addEventListener('click', () => { limpar(); $('paciente').focus(); });
+    ativarBusca($('busca'), lista);
+    carregarCadastros().then(carregar);
+  </script>
+</body>
+</html>

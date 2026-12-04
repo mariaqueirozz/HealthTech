@@ -1,120 +1,187 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HealthTech - Profissionais</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profissionais - HealthTech</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="logo">HealthTech</div>
- 
-        <nav class="nav">
-            <a href="painel.html">Painel</a>
-            <a href="pacientes.html">Pacientes</a>
-            <a href="profissionais.html" class="active">Profissionais</a>
-            <a href="consultas.html">Consultas</a>
-            <a href="internacoes.html">Internações</a>
-            <a href="quartos.html">Quartos</a>
-            <a href="historico.html">Histórico médico</a>
-            <a href="index.html">Sair</a>
-        </nav>
-    </aside>
- <main class="main">
-        <h1 class="page-title">Profissionais</h1>
-        <p class="subtitle">Cadastro e consulta de profissionais.</p>
- 
-        <div class="toolbar">
-            <input type="search" id="busca" class="search" placeholder="Buscar" aria-label="Buscar profissional">
-            <button type="button" id="btnNovo" class="btn">Novo profissional</button>
-        </div>
- 
-        <div class="content-grid">
-            <section class="card">
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Nome</th>
-                                <th>Registro</th>
-                                <th>Especialidade</th>
-                                <th>Telefone</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabela">
-                            <tr>
-                                <td>Dr. Paulo Mendes</td>
-                                <td>CRM 123456</td>
-                                <td>Cardiologia</td>
-                                <td>(31) 99598-4663</td>
-                                <td>
-                                    <button class="btn-small">Editar</button>
-                                    <button class="btn-small">Excluir</button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Dra. Helena Costa</td>
-                                <td>CRM 234567</td>
-                                <td>Clínica Geral</td>
-                                <td>(31) 91314-0054</td>
-                                <td>
-                                    <button class="btn-small">Editar</button>
-                                    <button class="btn-small">Excluir</button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Dr. Ricardo Alves</td>
-                                <td>CRM 345678</td>
-                                <td>Ortopedia</td>
-                                <td>(31) 93113-4478</td>
-                                <td>
-                                    <button class="btn-small">Editar</button>
-                                    <button class="btn-small">Excluir</button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
- 
-            <form class="card" id="form" novalidate>
-                <h2 class="form-title" id="tituloForm">Cadastrar profissional</h2>
- 
-                <div class="form-group">
-                    <label for="nome">Nome</label>
-                    <input type="text" id="nome" class="form-control" required>
-                </div>
- 
-                <div class="form-group">
-                    <label for="registro">Registro profissional</label>
-                    <input type="text" id="registro" class="form-control" required>
-                </div>
- 
-                <div class="form-group">
-                    <label for="especialidade">Especialidade</label>
-                    <input type="text" id="especialidade" class="form-control" required>
-                </div>
- 
-                <div class="form-group">
-                    <label for="telefone">Telefone</label>
-                    <input type="tel" id="telefone" class="form-control">
-                </div>
- 
-                <div class="form-group">
-                    <label for="email">E-mail</label>
-                    <input type="email" id="email" class="form-control">
-                </div>
- 
-                <div class="form-actions">
-                    <button type="submit" class="btn">Salvar</button>
-                    <button type="button" id="btnCancelar" class="btn" style="margin-top: 8px; background-color: #58717a;" hidden>Cancelar edição</button>
-                </div>
-            </form>
-        </div>
-    </main>
- 
-    
+  <aside id="menu" class="sidebar"></aside>
+
+  <main class="main">
+    <h1 class="page-title">Profissionais</h1>
+    <p class="subtitle">Médicos clínicos gerais, especialistas e cirurgiões.</p>
+
+    <div class="toolbar">
+      <input type="text" class="search" id="busca" placeholder="Buscar" aria-label="Buscar profissionais">
+      <input type="text" class="form-control" id="filtro-especialidade" placeholder="Especialidade (ex.: Cardiologia)" aria-label="Filtrar por especialidade">
+      <button type="button" class="btn btn-sec" id="filtrar">Filtrar</button>
+      <button type="button" class="btn" id="novo">Novo profissional</button>
+    </div>
+
+    <div class="content-grid">
+      <section class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Registro</th>
+              <th>Tipo</th>
+              <th>Especialidade / Área</th>
+              <th>Contato</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2 class="form-title" id="titulo-form">Cadastrar profissional</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="tipo">Tipo</label>
+            <select id="tipo" class="form-control">
+              <option value="CLINICO_GERAL">Clínico geral</option>
+              <option value="ESPECIALISTA">Especialista</option>
+              <option value="CIRURGIAO">Cirurgião</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="nome">Nome</label>
+            <input type="text" id="nome" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="registro">Registro profissional (CRM)</label>
+            <input type="text" id="registro" class="form-control" required>
+          </div>
+          <div class="form-group oculto" id="grupo-especialidade">
+            <label for="especialidade">Especialidade</label>
+            <input type="text" id="especialidade" class="form-control">
+          </div>
+          <div class="form-group oculto" id="grupo-area">
+            <label for="area">Área cirúrgica ("Geral" opera qualquer tipo)</label>
+            <input type="text" id="area" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="telefone">Telefone</label>
+            <input type="text" id="telefone" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" class="form-control">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-sec" id="cancelar">Limpar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const lista = document.getElementById('lista');
+    const form = document.getElementById('form');
+    const tipo = document.getElementById('tipo');
+    const filtroEspecialidade = document.getElementById('filtro-especialidade');
+    let profissionais = [];
+    let editandoId = null;
+
+    function campo(id) { return document.getElementById(id); }
+
+    function mostrarCamposDoTipo() {
+      campo('grupo-especialidade').classList.toggle('oculto', tipo.value !== 'ESPECIALISTA');
+      campo('grupo-area').classList.toggle('oculto', tipo.value !== 'CIRURGIAO');
+    }
+
+    async function carregar() {
+      try {
+        profissionais = await api.get('/profissionais' + query({ especialidade: filtroEspecialidade.value.trim() }));
+        lista.innerHTML = profissionais.length ? profissionais.map(p => `
+          <tr>
+            <td>${esc(p.nome)}</td>
+            <td>${esc(p.registroProfissional)}</td>
+            <td>${esc(NOMES_TIPO_PROFISSIONAL[p.tipo] || p.tipo)}</td>
+            <td>${esc(p.especialidade || p.areaCirurgica || '—')}</td>
+            <td>${esc(p.telefone || '')}<br><span class="muted">${esc(p.email || '')}</span></td>
+            <td class="acoes">
+              <button class="btn-small" data-acao="editar" data-id="${p.id}">Editar</button>
+              <button class="btn-small perigo" data-acao="excluir" data-id="${p.id}">Excluir</button>
+            </td>
+          </tr>`).join('') : linhaVazia(6);
+      } catch (e) { tratarErro(e); }
+    }
+
+    function limpar() {
+      form.reset();
+      editandoId = null;
+      tipo.disabled = false;
+      mostrarCamposDoTipo();
+      campo('titulo-form').textContent = 'Cadastrar profissional';
+    }
+
+    lista.addEventListener('click', async (e) => {
+      const botao = e.target.closest('button[data-acao]');
+      if (!botao) return;
+      const p = profissionais.find(x => x.id === Number(botao.dataset.id));
+
+      if (botao.dataset.acao === 'excluir') {
+        if (!confirm(`Excluir ${p.nome}?`)) return;
+        try {
+          await api.del('/profissionais/' + p.id);
+          avisar('Profissional excluído.');
+          carregar();
+        } catch (erro) { tratarErro(erro); }
+        return;
+      }
+      editandoId = p.id;
+      tipo.value = p.tipo;
+      tipo.disabled = true; // o tipo do profissional não pode ser alterado
+      campo('nome').value = p.nome;
+      campo('registro').value = p.registroProfissional;
+      campo('especialidade').value = p.especialidade || '';
+      campo('area').value = p.areaCirurgica || '';
+      campo('telefone').value = p.telefone || '';
+      campo('email').value = p.email || '';
+      mostrarCamposDoTipo();
+      campo('titulo-form').textContent = 'Editar profissional';
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = {
+        tipo: tipo.value,
+        nome: campo('nome').value.trim(),
+        registroProfissional: campo('registro').value.trim(),
+        telefone: campo('telefone').value.trim(),
+        email: campo('email').value.trim() || null
+      };
+      if (tipo.value === 'ESPECIALISTA') dados.especialidade = campo('especialidade').value.trim();
+      if (tipo.value === 'CIRURGIAO') dados.areaCirurgica = campo('area').value.trim();
+      try {
+        if (editandoId) {
+          await api.put('/profissionais/' + editandoId, dados);
+          avisar('Profissional atualizado.');
+        } else {
+          await api.post('/profissionais', dados);
+          avisar('Profissional cadastrado.');
+        }
+        limpar();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
+
+    tipo.addEventListener('change', mostrarCamposDoTipo);
+    campo('filtrar').addEventListener('click', carregar);
+    filtroEspecialidade.addEventListener('keydown', e => { if (e.key === 'Enter') carregar(); });
+    campo('cancelar').addEventListener('click', limpar);
+    campo('novo').addEventListener('click', () => { limpar(); campo('nome').focus(); });
+    ativarBusca(campo('busca'), lista);
+    mostrarCamposDoTipo();
+    carregar();
+  </script>
 </body>
 </html>
