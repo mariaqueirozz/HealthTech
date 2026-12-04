@@ -60,6 +60,7 @@ class RegrasDeNegocioTest {
         cirurgia.setDataHora(LocalDateTime.now().plusDays(2));
         cirurgia.setDescricao("Procedimento de teste");
         cirurgia.setTipoCirurgia("Geral");
+        cirurgia.setSalaCirurgica("Sala 1");
         cirurgia.validar();
 
         assertThrows(RegraDeNegocioException.class, cirurgia::concluir);
