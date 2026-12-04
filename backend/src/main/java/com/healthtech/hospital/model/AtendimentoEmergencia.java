@@ -1,8 +1,10 @@
 package com.healthtech.hospital.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.OptBoolean;
+import com.healthtech.hospital.exception.ProfissionalIncompativelException;
 import com.healthtech.hospital.exception.RegraDeNegocioException;
 import com.healthtech.hospital.model.enums.PrioridadeEmergencia;
 import com.healthtech.hospital.model.enums.StatusEmergencia;
@@ -12,6 +14,9 @@ import java.time.LocalDateTime;
 @Entity
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "tipo", requireTypeIdForSubtypes = OptBoolean.FALSE)
 public class AtendimentoEmergencia extends Atendimento {
+
+    /** Tempo de referência que um atendimento de emergência ocupa o médico. */
+    public static final int DURACAO_PADRAO_MINUTOS = 60;
 
     @Enumerated(EnumType.STRING)
     private PrioridadeEmergencia prioridade;
@@ -28,9 +33,24 @@ public class AtendimentoEmergencia extends Atendimento {
             throw new RegraDeNegocioException("A prioridade do atendimento de emergência é obrigatória.");
         }
         if (!(getProfissional() instanceof Medico)) {
-            throw new RegraDeNegocioException("O atendimento de emergência exige um médico responsável.");
+            throw new ProfissionalIncompativelException("O atendimento de emergência exige um médico responsável.");
         }
     }
+
+    @Override
+    protected int duracaoPadraoMinutos() { return DURACAO_PADRAO_MINUTOS; }
+
+    @Override
+    public String getSituacao() { return status.name(); }
+
+    /** Enquanto aguarda ou está em andamento, a emergência ocupa o médico e o paciente. */
+    @Override
+    public boolean isOcupaAgenda() { return status != StatusEmergencia.CONCLUIDO; }
+
+    /** Emergências não são agendadas: entram direto na fila por prioridade. */
+    @Override
+    @JsonIgnore
+    public boolean isAgendavel() { return false; }
 
     @Override
     public void iniciar() {
