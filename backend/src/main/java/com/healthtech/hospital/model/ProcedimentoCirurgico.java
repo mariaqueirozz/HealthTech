@@ -3,6 +3,7 @@ package com.healthtech.hospital.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.OptBoolean;
+import com.healthtech.hospital.exception.ProfissionalIncompativelException;
 import com.healthtech.hospital.exception.RegraDeNegocioException;
 import com.healthtech.hospital.model.enums.StatusCirurgia;
 import jakarta.persistence.*;
@@ -12,10 +13,16 @@ import java.time.LocalDateTime;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "tipo", requireTypeIdForSubtypes = OptBoolean.FALSE)
 public class ProcedimentoCirurgico extends Atendimento {
 
+    /** Duração usada quando a duração da cirurgia não é informada. */
+    public static final int DURACAO_PADRAO_MINUTOS = 120;
+
     @Column(length = 2000)
     private String descricao;
 
     private String tipoCirurgia;
+
+    /** Sala cirúrgica reservada para o procedimento (ex.: "Sala 1", "Centro Cirúrgico B"). */
+    private String salaCirurgica;
 
     @Column(length = 2000)
     private String observacoesPreOperatorias;
@@ -34,15 +41,41 @@ public class ProcedimentoCirurgico extends Atendimento {
     @Override
     public void validar() {
         validarComum();
-        if (!(getProfissional() instanceof Cirurgiao)) {
-            throw new RegraDeNegocioException("O procedimento cirúrgico exige um cirurgião responsável.");
-        }
         if (descricao == null || descricao.isBlank()) {
             throw new RegraDeNegocioException("A descrição do procedimento é obrigatória.");
         }
         if (tipoCirurgia == null || tipoCirurgia.isBlank()) {
             throw new RegraDeNegocioException("O tipo de cirurgia é obrigatório.");
         }
+        if (salaCirurgica == null || salaCirurgica.isBlank()) {
+            throw new RegraDeNegocioException("A sala cirúrgica é obrigatória.");
+        }
+        if (!(getProfissional() instanceof Cirurgiao cirurgiao)) {
+            throw new ProfissionalIncompativelException("O procedimento cirúrgico exige um cirurgião responsável.");
+        }
+        if (!cirurgiao.habilitadoPara(tipoCirurgia)) {
+            throw new ProfissionalIncompativelException("O cirurgião " + cirurgiao.getNome()
+                    + " (área: " + cirurgiao.getAreaCirurgica() + ") não é habilitado para cirurgias do tipo "
+                    + tipoCirurgia + ".");
+        }
+    }
+
+    @Override
+    protected int duracaoPadraoMinutos() { return DURACAO_PADRAO_MINUTOS; }
+
+    @Override
+    public String getSituacao() { return status.name(); }
+
+    /** Agendado ou em andamento: a sala, o cirurgião e o paciente estão reservados. */
+    @Override
+    public boolean isOcupaAgenda() {
+        return status == StatusCirurgia.AGENDADO || status == StatusCirurgia.EM_ANDAMENTO;
+    }
+
+    /** Verifica se os dois procedimentos usam a mesma sala (sem diferenciar maiúsculas/espaços). */
+    public boolean mesmaSala(ProcedimentoCirurgico outro) {
+        return outro != null && salaCirurgica != null && outro.getSalaCirurgica() != null
+                && salaCirurgica.trim().equalsIgnoreCase(outro.getSalaCirurgica().trim());
     }
 
     @Override
@@ -82,6 +115,8 @@ public class ProcedimentoCirurgico extends Atendimento {
     public void setDescricao(String descricao) { this.descricao = descricao; }
     public String getTipoCirurgia() { return tipoCirurgia; }
     public void setTipoCirurgia(String tipoCirurgia) { this.tipoCirurgia = tipoCirurgia; }
+    public String getSalaCirurgica() { return salaCirurgica; }
+    public void setSalaCirurgica(String salaCirurgica) { this.salaCirurgica = salaCirurgica; }
     public String getObservacoesPreOperatorias() { return observacoesPreOperatorias; }
     public void setObservacoesPreOperatorias(String o) { this.observacoesPreOperatorias = o; }
     public String getObservacoesPosOperatorias() { return observacoesPosOperatorias; }
