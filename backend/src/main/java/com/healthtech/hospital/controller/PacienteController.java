@@ -1,7 +1,10 @@
+
 package com.healthtech.hospital.controller;
 
 import com.healthtech.hospital.model.Paciente;
 import com.healthtech.hospital.repository.PacienteRepository;
+import com.healthtech.hospital.service.HistoricoService;
+import com.healthtech.hospital.service.HistoricoService.HistoricoPaciente;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,14 +18,32 @@ import java.util.Optional;
 public class PacienteController {
 
     private final PacienteRepository pacienteRepository;
+    private final HistoricoService historicoService;
 
-    public PacienteController(PacienteRepository pacienteRepository) {
+    public PacienteController(
+            PacienteRepository pacienteRepository,
+            HistoricoService historicoService) {
         this.pacienteRepository = pacienteRepository;
+        this.historicoService = historicoService;
     }
 
     @GetMapping
-    public List<Paciente> listar() {
-        return pacienteRepository.findAll();
+    public List<Paciente> listar(@RequestParam(required = false) String nome) {
+        if (nome == null || nome.isBlank()) {
+            return pacienteRepository.findAll();
+        }
+
+        String termo = nome.trim().toLowerCase();
+
+        return pacienteRepository.findAll().stream()
+                .filter(p -> p.getNome().toLowerCase().contains(termo)
+                        || p.getCpf().contains(termo))
+                .toList();
+    }
+
+    @GetMapping("/{id}/historico")
+    public HistoricoPaciente historico(@PathVariable Long id) {
+        return historicoService.buscar(id);
     }
 
     @GetMapping("/{id}")
