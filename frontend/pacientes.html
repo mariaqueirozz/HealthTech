@@ -1,139 +1,171 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HealthTech - Pacientes</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pacientes - HealthTech</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
+  <aside id="menu" class="sidebar"></aside>
 
-    <aside class="sidebar">
-        <div class="logo">HealthTech</div>
+  <main class="main">
+    <h1 class="page-title">Pacientes</h1>
+    <p class="subtitle">Cadastro e consulta de pacientes.</p>
 
-        <nav class="nav">
-            <a href="painel.html">Painel</a>
-            <a href="pacientes.html" class="active">Pacientes</a>
-            <a href="profissionais.html">Profissionais</a>
-            <a href="consultas.html">Consultas</a>
-            <a href="internacoes.html">Internações</a>
-            <a href="quartos.html">Quartos</a>
-            <a href="historico.html">Histórico médico</a>
-            <a href="index.html">Sair</a>
-        </nav>
-    </aside>
+    <div class="toolbar">
+      <input type="text" class="search" id="busca" placeholder="Buscar por nome ou CPF" aria-label="Buscar pacientes">
+      <button type="button" class="btn" id="novo">Novo paciente</button>
+    </div>
 
-    <main class="main">
+    <div class="content-grid">
+      <section class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>CPF</th>
+              <th>Nascimento</th>
+              <th>Telefone</th>
+              <th>E-mail</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </section>
 
-        <h1 class="page-title">Pacientes</h1>
-        <p class="subtitle">Cadastro e consulta de pacientes.</p>
+      <section class="card">
+        <h2 class="form-title" id="titulo-form">Cadastrar paciente</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="nome">Nome</label>
+            <input type="text" id="nome" class="form-control" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cpf">CPF</label>
+              <input type="text" id="cpf" class="form-control" maxlength="14" required>
+            </div>
+            <div class="form-group">
+              <label for="nascimento">Data de nascimento</label>
+              <input type="date" id="nascimento" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="telefone">Telefone</label>
+            <input type="text" id="telefone" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="endereco">Endereço</label>
+            <input type="text" id="endereco" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" class="form-control">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-sec" id="cancelar">Limpar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
 
-        <div class="toolbar">
-            <input type="text" class="search" placeholder="Buscar paciente">
-            <button class="btn">Novo paciente</button>
-        </div>
+  <script src="js/api.js"></script>
+  <script>
+    const lista = document.getElementById('lista');
+    const form = document.getElementById('form');
+    const campos = ['nome', 'cpf', 'nascimento', 'telefone', 'endereco', 'email']
+      .reduce((obj, id) => ({ ...obj, [id]: document.getElementById(id) }), {});
+    let pacientes = [];
+    let editandoId = null;
 
-        <div class="content-grid">
+    async function carregar() {
+      try {
+        pacientes = await api.get('/pacientes');
+        renderizar();
+      } catch (e) { tratarErro(e); }
+    }
 
-            <section class="card table-wrap">
+    function renderizar() {
+      lista.innerHTML = pacientes.length ? pacientes.map(p => `
+        <tr>
+          <td>${esc(p.nome)}</td>
+          <td>${esc(p.cpf)}</td>
+          <td>${formatarData(p.dataNascimento)}</td>
+          <td>${esc(p.telefone || '—')}</td>
+          <td>${esc(p.email || '—')}</td>
+          <td class="acoes">
+            <button class="btn-small" data-acao="editar" data-id="${p.id}">Editar</button>
+            <a class="btn-small" href="historico.html?paciente=${p.id}">Histórico</a>
+            <button class="btn-small perigo" data-acao="excluir" data-id="${p.id}">Excluir</button>
+          </td>
+        </tr>`).join('') : linhaVazia(6);
+    }
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Nome</th>
-                            <th>CPF</th>
-                            <th>Data de nascimento</th>
-                            <th>Telefone</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
+    function limpar() {
+      form.reset();
+      editandoId = null;
+      document.getElementById('titulo-form').textContent = 'Cadastrar paciente';
+    }
 
-                    <tbody>
+    lista.addEventListener('click', async (e) => {
+      const botao = e.target.closest('button[data-acao]');
+      if (!botao) return;
+      const paciente = pacientes.find(p => p.id === Number(botao.dataset.id));
 
-                        <tr>
-                            <td>Ana Souza</td>
-                            <td>458.677.996-33</td>
-                            <td>12/03/1990</td>
-                            <td>(31) 95883-0025</td>
-                            <td>
-                                <button class="btn-small">Editar</button>
-                                <button class="btn-small">Excluir</button>
-                            </td>
-                        </tr>
+      if (!paciente) return;
 
-                        <tr>
-                            <td>Carlos Lima</td>
-                            <td>112.489.657-98</td>
-                            <td>05/11/1978</td>
-                            <td>(31) 92123-6699</td>
-                            <td>
-                                <button class="btn-small">Editar</button>
-                                <button class="btn-small">Excluir</button>
-                            </td>
-                        </tr>
+      if (botao.dataset.acao === 'excluir') {
+        if (!confirm(`Excluir o paciente ${paciente.nome}?`)) return;
+        try {
+          await api.del('/pacientes/' + paciente.id);
+          avisar('Paciente excluído.');
+          carregar();
+        } catch (erro) { tratarErro(erro); }
+      } else {
+        editandoId = paciente.id;
+        campos.nome.value = paciente.nome;
+        campos.cpf.value = paciente.cpf;
+        campos.nascimento.value = paciente.dataNascimento || '';
+        campos.telefone.value = paciente.telefone || '';
+        campos.endereco.value = paciente.endereco || '';
+        campos.email.value = paciente.email || '';
+        document.getElementById('titulo-form').textContent = 'Editar paciente';
+        campos.nome.focus();
+      }
+    });
 
-                        <tr>
-                            <td>Beatriz Rocha</td>
-                            <td>985.558.431-33</td>
-                            <td>21/07/2001</td>
-                            <td>(31) 96585-4860</td>
-                            <td>
-                                <button class="btn-small">Editar</button>
-                                <button class="btn-small">Excluir</button>
-                            </td>
-                        </tr>
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = {
+        nome: campos.nome.value.trim(),
+        cpf: campos.cpf.value.replace(/\D/g, ''),
+        dataNascimento: campos.nascimento.value || null,
+        telefone: campos.telefone.value.trim(),
+        endereco: campos.endereco.value.trim(),
+        email: campos.email.value.trim() || null
+      };
+      try {
+        if (editandoId) {
+          await api.put('/pacientes/' + editandoId, dados);
+          avisar('Paciente atualizado.');
+        } else {
+          await api.post('/pacientes', dados);
+          avisar('Paciente cadastrado.');
+        }
+        limpar();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
 
-                    </tbody>
-                </table>
-
-            </section>
-
-            <section class="card">
-
-                <h2 class="form-title">Cadastrar paciente</h2>
-
-                <div class="form-group">
-                    <label for="nome">Nome</label>
-                    <input type="text" id="nome" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="cpf">CPF</label>
-                    <input type="text" id="cpf" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="nascimento">Data de nascimento</label>
-                    <input type="date" id="nascimento" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="telefone">Telefone</label>
-                    <input type="text" id="telefone" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="endereco">Endereço</label>
-                    <input type="text" id="endereco" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="email">E-mail</label>
-                    <input type="email" id="email" class="form-control">
-                </div>
-
-                <div class="form-actions">
-                    <button class="btn">Salvar</button>
-                </div>
-
-            </section>
-
-        </div>
-
-    </main>
-
+    document.getElementById('cancelar').addEventListener('click', limpar);
+    document.getElementById('novo').addEventListener('click', () => { limpar(); campos.nome.focus(); });
+    ativarBusca(document.getElementById('busca'), lista);
+    carregar();
+  </script>
 </body>
-
 </html>
