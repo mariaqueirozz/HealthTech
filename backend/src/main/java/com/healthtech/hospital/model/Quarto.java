@@ -1,6 +1,7 @@
 package com.healthtech.hospital.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.healthtech.hospital.exception.QuartoSemVagasException;
 import com.healthtech.hospital.exception.RegraDeNegocioException;
 import com.healthtech.hospital.model.enums.SituacaoQuarto;
 import com.healthtech.hospital.model.enums.TipoQuarto;
@@ -57,13 +58,29 @@ public class Quarto {
         return ocupacaoAtual < capacidadeMaxima;
     }
 
+    /**
+     * Garante que ainda existe pelo menos uma vaga no quarto.
+     * @throws QuartoSemVagasException se o quarto já atingiu a capacidade máxima.
+     */
+    public void verificarVaga(long ocupacaoAtual) {
+        if (!temVaga(ocupacaoAtual)) {
+            throw new QuartoSemVagasException("O quarto " + numero + " não possui vagas disponíveis ("
+                    + ocupacaoAtual + "/" + capacidadeMaxima + " leitos ocupados).");
+        }
+    }
+
+    /** Quantidade de leitos livres para a ocupação informada. */
+    public long vagasDisponiveis(long ocupacaoAtual) {
+        return Math.max(0, capacidadeMaxima - ocupacaoAtual);
+    }
+
     public void atualizarSituacao(long ocupacaoAtual) {
         validar();
         if (ocupacaoAtual < 0) {
             throw new RegraDeNegocioException("A ocupação atual não pode ser negativa.");
         }
         if (ocupacaoAtual > capacidadeMaxima) {
-            throw new RegraDeNegocioException("A ocupação não pode ultrapassar a capacidade máxima do quarto.");
+            throw new QuartoSemVagasException("A ocupação não pode ultrapassar a capacidade máxima do quarto.");
         }
         situacao = ocupacaoAtual >= capacidadeMaxima ? SituacaoQuarto.OCUPADO : SituacaoQuarto.DISPONIVEL;
     }
@@ -78,4 +95,6 @@ public class Quarto {
     public TipoQuarto getTipo() { return tipo; }
     public void setTipo(TipoQuarto tipo) { this.tipo = tipo; }
     public SituacaoQuarto getSituacao() { return situacao; }
+
+    public boolean isDisponivel() { return situacao == SituacaoQuarto.DISPONIVEL; }
 }
