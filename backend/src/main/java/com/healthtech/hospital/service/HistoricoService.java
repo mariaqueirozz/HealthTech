@@ -132,11 +132,11 @@ public class HistoricoService {
     }
 
     public record HistoricoPaciente(
-            Paciente paciente,
-            List<Atendimento> consultas,
-            List<Atendimento> emergencias,
-            List<Atendimento> cirurgias,
-            List<Internacao> internacoes,
-            Map<String, Long> totalPorModalidade) {
+        Paciente paciente,
+        List<Atendimento> consultas,
+        List<Atendimento> emergencias,
+        List<Atendimento> cirurgias,
+        List<Internacao> internacoes,
+        Map<String, Long> totalPorModalidade) {
     }
 }

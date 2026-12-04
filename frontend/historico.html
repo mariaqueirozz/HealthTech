@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -8,34 +9,23 @@
 </head>
 <body>
 
-  <aside class="sidebar">
-    <div class="logo">HealthTech</div>
-
-    <nav class="nav">
-      <a href="painel.html">Painel</a>
-      <a href="pacientes.html">Pacientes</a>
-      <a href="profissionais.html">Profissionais</a>
-      <a href="consultas.html">Consultas</a>
-      <a href="internacoes.html">Internações</a>
-      <a href="quartos.html">Quartos</a>
-      <a href="historico.html" class="active">Histórico médico</a>
-      <a href="index.html">Sair</a>
-    </nav>
-  </aside>
+  <aside id="menu" class="sidebar"></aside>
 
   <main class="main">
-
     <h1 class="page-title">Histórico médico</h1>
-    <p class="subtitle">Consulte tudo que já aconteceu com um paciente.</p>
+    <p class="subtitle">Consulte os atendimentos e as internações de cada paciente.</p>
 
     <div class="toolbar">
-      <select id="paciente" class="form-control history-select" aria-label="Paciente">
-        <option>Ana Souza</option>
-        <option>Carlos Lima</option>
-        <option>Beatriz Rocha</option>
+      <select id="paciente" class="form-control history-select" aria-label="Selecionar paciente">
+        <option value="">Carregando pacientes...</option>
       </select>
       <button type="button" class="btn" id="ver">Ver histórico</button>
     </div>
+
+    <section class="card history-card">
+      <h2 class="card-title">Resumo do histórico</h2>
+      <p id="resumo">Selecione um paciente para consultar os registros.</p>
+    </section>
 
     <section class="card history-card">
       <h2 class="card-title">Consultas realizadas</h2>
@@ -45,21 +35,49 @@
             <tr>
               <th>Data</th>
               <th>Profissional</th>
-              <th>Motivo</th>
+              <th>Motivo / Especialidade</th>
+              <th>Situação</th>
+              <th>Observações</th>
             </tr>
           </thead>
-          <tbody id="consultas">
+          <tbody id="consultas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card history-card">
+      <h2 class="card-title">Atendimentos de emergência</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <td>25/09/2026</td>
-              <td>Dr. Paulo Mendes</td>
-              <td>Dor no peito</td>
+              <th>Data</th>
+              <th>Profissional</th>
+              <th>Prioridade</th>
+              <th>Situação</th>
             </tr>
+          </thead>
+          <tbody id="emergencias"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card history-card">
+      <h2 class="card-title">Cirurgias realizadas</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <td>02/08/2026</td>
-              <td>Dra. Helena Costa</td>
-              <td>Retorno</td>
+              <th>Data</th>
+              <th>Profissional</th>
+              <th>Descrição</th>
+              <th>Tipo</th>
+              <th>Sala</th>
+              <th>Situação</th>
+              <th>Observações pós-operatórias</th>
             </tr>
-          </tbody>
+          </thead>
+          <tbody id="cirurgias"></tbody>
         </table>
       </div>
     </section>
@@ -73,89 +91,189 @@
               <th>Entrada</th>
               <th>Alta</th>
               <th>Quarto</th>
+              <th>Profissional responsável</th>
+              <th>Situação</th>
+              <th>Observações</th>
             </tr>
           </thead>
-          <tbody id="internacoes">
-            <tr>
-              <td>15/09/2026</td>
-              <td>18/09/2026</td>
-              <td>105</td>
-            </tr>
-          </tbody>
+          <tbody id="internacoes"></tbody>
         </table>
       </div>
     </section>
-
-    <section class="card history-card">
-      <h2 class="card-title">Informações relevantes</h2>
-      <p class="history-info" id="informacoes">Registros feitos durante os atendimentos aparecem aqui.</p>
-    </section>
-
   </main>
 
+  <script src="js/api.js"></script>
   <script>
-    const historicos = {
-      'Ana Souza': {
-        consultas: [
-          ['25/09/2026', 'Dr. Paulo Mendes', 'Dor no peito'],
-          ['02/08/2026', 'Dra. Helena Costa', 'Retorno']
-        ],
-        internacoes: [
-          ['15/09/2026', '18/09/2026', '105']
-        ],
-        informacoes: 'Registros feitos durante os atendimentos aparecem aqui.'
-      },
-      'Carlos Lima': {
-        consultas: [],
-        internacoes: [
-          ['27/09/2026', '02/10/2026', '203']
-        ],
-        informacoes: 'Registros feitos durante os atendimentos aparecem aqui.'
-      },
-      'Beatriz Rocha': {
-        consultas: [
-          ['25/09/2026', 'Dr. Paulo Mendes', 'Check-up']
-        ],
-        internacoes: [
-          ['20/09/2026', '25/09/2026', '305']
-        ],
-        informacoes: 'Registros feitos durante os atendimentos aparecem aqui.'
-      }
-    };
+    const seletor = document.getElementById('paciente');
+    const resumo = document.getElementById('resumo');
 
-    function preencher(tbody, linhas, mensagem) {
-      tbody.innerHTML = '';
+    const parametroPaciente = new URLSearchParams(location.search).get('paciente');
 
-      if (linhas.length === 0) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 3;
-        td.className = 'empty';
-        td.textContent = mensagem;
-        tr.appendChild(td);
-        tbody.appendChild(tr);
+    function preencherTabela(id, registros, colunas, mensagem) {
+      const tbody = document.getElementById(id);
+
+      if (!registros || registros.length === 0) {
+        tbody.innerHTML = linhaVazia(colunas, mensagem);
         return;
       }
 
-      linhas.forEach(linha => {
-        const tr = document.createElement('tr');
-        linha.forEach(valor => {
-          const td = document.createElement('td');
-          td.textContent = valor;
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
+      tbody.innerHTML = registros.map(registro => `
+        <tr>
+          ${registro.map(valor => `<td>${esc(valor || '—')}</td>`).join('')}
+        </tr>
+      `).join('');
     }
 
-    document.getElementById('ver').addEventListener('click', () => {
-      const nome = document.getElementById('paciente').value;
-      const historico = historicos[nome];
+    function dataHora(valor) {
+      return valor ? formatarDataHora(valor) : '—';
+    }
 
-      preencher(document.getElementById('consultas'), historico.consultas, 'Nenhuma consulta realizada.');
-      preencher(document.getElementById('internacoes'), historico.internacoes, 'Nenhuma internação realizada.');
-      document.getElementById('informacoes').textContent = historico.informacoes;
-    });
+    function nomeProfissional(registro) {
+      return registro.profissional?.nome || '—';
+    }
+
+    function nomeSituacao(registro) {
+      const situacao = registro.situacao || registro.status || '';
+      return NOMES_SITUACAO[situacao] || situacao || '—';
+    }
+
+    async function carregarPacientes() {
+      try {
+        const pacientes = await api.get('/pacientes');
+
+        preencherSelect(
+          seletor,
+          pacientes,
+          paciente => paciente.nome,
+          'Selecione um paciente'
+        );
+
+        if (parametroPaciente) {
+          const existe = pacientes.some(
+            paciente => String(paciente.id) === parametroPaciente
+          );
+
+          if (!existe) {
+            throw new Error('O paciente informado não foi encontrado.');
+          }
+
+          seletor.value = parametroPaciente;
+        } else if (pacientes.length > 0) {
+          seletor.value = pacientes[0].id;
+        }
+
+        if (seletor.value) {
+          await carregarHistorico();
+        } else {
+          resumo.textContent = 'Nenhum paciente cadastrado.';
+          limparTabelas();
+        }
+      } catch (erro) {
+        tratarErro(erro);
+        resumo.textContent = erro.message;
+      }
+    }
+
+    function limparTabelas() {
+      preencherTabela('consultas', [], 5, 'Nenhuma consulta realizada.');
+      preencherTabela('emergencias', [], 4, 'Nenhum atendimento de emergência.');
+      preencherTabela('cirurgias', [], 7, 'Nenhuma cirurgia realizada.');
+      preencherTabela('internacoes', [], 6, 'Nenhuma internação realizada.');
+    }
+
+    async function carregarHistorico() {
+      const id = seletor.value;
+
+      if (!id) {
+        resumo.textContent = 'Selecione um paciente.';
+        limparTabelas();
+        return;
+      }
+
+      try {
+        const historico = await api.get('/pacientes/' + id + '/historico');
+
+        const paciente = historico.paciente;
+
+        resumo.textContent =
+          'Paciente: ' + (paciente?.nome || '—') +
+          ' | Consultas: ' + (historico.consultas?.length || 0) +
+          ' | Emergências: ' + (historico.emergencias?.length || 0) +
+          ' | Cirurgias: ' + (historico.cirurgias?.length || 0) +
+          ' | Internações: ' + (historico.internacoes?.length || 0);
+
+        const consultas = (historico.consultas || []).map(c => [
+          dataHora(c.dataHora),
+          nomeProfissional(c),
+          c.motivo || c.especialidade || '—',
+          nomeSituacao(c),
+          c.observacoes || '—'
+        ]);
+
+        preencherTabela(
+          'consultas',
+          consultas,
+          5,
+          'Nenhuma consulta realizada.'
+        );
+
+        const emergencias = (historico.emergencias || []).map(e => [
+          dataHora(e.dataHora),
+          nomeProfissional(e),
+          NOMES_PRIORIDADE[e.prioridade] || e.prioridade || '—',
+          nomeSituacao(e)
+        ]);
+
+        preencherTabela(
+          'emergencias',
+          emergencias,
+          4,
+          'Nenhum atendimento de emergência.'
+        );
+
+        const cirurgias = (historico.cirurgias || []).map(c => [
+          dataHora(c.dataHora),
+          nomeProfissional(c),
+          c.descricao,
+          c.tipoCirurgia,
+          c.salaCirurgica,
+          nomeSituacao(c),
+          c.observacoesPosOperatorias
+        ]);
+
+        preencherTabela(
+          'cirurgias',
+          cirurgias,
+          7,
+          'Nenhuma cirurgia realizada.'
+        );
+
+        const internacoes = (historico.internacoes || []).map(i => [
+          formatarData(i.dataEntrada),
+          formatarData(i.dataEfetivaAlta),
+          i.quarto?.numero || '—',
+          i.profissional?.nome || '—',
+          i.ativa ? 'Em andamento' : 'Encerrada',
+          i.observacoes
+        ]);
+
+        preencherTabela(
+          'internacoes',
+          internacoes,
+          6,
+          'Nenhuma internação realizada.'
+        );
+
+      } catch (erro) {
+        tratarErro(erro);
+        resumo.textContent = 'Não foi possível carregar o histórico do paciente.';
+        limparTabelas();
+      }
+    }
+
+    document.getElementById('ver').addEventListener('click', carregarHistorico);
+
+    carregarPacientes();
   </script>
 </body>
 </html>

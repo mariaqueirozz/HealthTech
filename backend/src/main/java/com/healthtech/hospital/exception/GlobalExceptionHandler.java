@@ -1,8 +1,10 @@
+
 package com.healthtech.hospital.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -45,16 +47,16 @@ public class GlobalExceptionHandler {
     /** Profissional sem a especialidade/área exigida = 422. */
     @ExceptionHandler(ProfissionalIncompativelException.class)
     public ResponseEntity<Map<String, Object>> profissionalIncompativel(ProfissionalIncompativelException ex) {
-        return resposta(HttpStatus.UNPROCESSABLE_ENTITY, ex);
+        return resposta(HttpStatusCode.valueOf(422), ex);
     }
 
     /** Demais regras de negócio = 422. Mensagens "... não encontrado(a)." viram 404. */
     @ExceptionHandler(RegraDeNegocioException.class)
     public ResponseEntity<Map<String, Object>> regraDeNegocio(RegraDeNegocioException ex) {
         String msg = ex.getMessage() == null ? "" : ex.getMessage();
-        HttpStatus status = msg.toLowerCase().contains("não encontrad")
+        HttpStatusCode status = msg.toLowerCase().contains("não encontrad")
                 ? HttpStatus.NOT_FOUND
-                : HttpStatus.UNPROCESSABLE_ENTITY;
+                : HttpStatusCode.valueOf(422);
         return resposta(status, ex);
     }
 
@@ -96,15 +98,15 @@ public class GlobalExceptionHandler {
                 "Operação não permitida: registro duplicado (CPF, registro profissional ou número do quarto) ou em uso por outro registro.");
     }
 
-    private ResponseEntity<Map<String, Object>> resposta(HttpStatus status, RuntimeException ex) {
+    private ResponseEntity<Map<String, Object>> resposta(HttpStatusCode status, RuntimeException ex) {
         return resposta(status, ex.getClass().getSimpleName(), ex.getMessage());
     }
 
-    private ResponseEntity<Map<String, Object>> resposta(HttpStatus status, String tipo, String mensagem) {
+    private ResponseEntity<Map<String, Object>> resposta(HttpStatusCode status, String tipo, String mensagem) {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("timestamp", LocalDateTime.now().toString());
         corpo.put("status", status.value());
-        corpo.put("erro", status.getReasonPhrase());
+        corpo.put("erro", HttpStatus.valueOf(status.value()).getReasonPhrase());
         corpo.put("tipo", tipo);
         corpo.put("mensagem", mensagem);
         return ResponseEntity.status(status).body(corpo);
