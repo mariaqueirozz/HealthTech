@@ -2,6 +2,11 @@ package com.healthtech.hospital.controller;
 
 import com.healthtech.hospital.exception.RecursoNaoEncontradoException;
 import com.healthtech.hospital.exception.RegraDeNegocioException;
+import com.healthtech.hospital.funcional.Criterio;
+import com.healthtech.hospital.funcional.CriteriosAtendimento;
+import com.healthtech.hospital.funcional.Ordenacoes;
+import com.healthtech.hospital.funcional.ProcessadorDeDados;
+import com.healthtech.hospital.model.Atendimento;
 import com.healthtech.hospital.model.Consulta;
 import com.healthtech.hospital.model.ConsultaEspecializada;
 import com.healthtech.hospital.model.ConsultaRotina;
@@ -11,6 +16,7 @@ import com.healthtech.hospital.model.enums.StatusConsulta;
 import com.healthtech.hospital.repository.ConsultaRepository;
 import com.healthtech.hospital.repository.PacienteRepository;
 import com.healthtech.hospital.repository.ProfissionalRepository;
+import com.healthtech.hospital.service.AgendaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,20 +32,29 @@ public class ConsultaController {
     private final ConsultaRepository consultaRepository;
     private final PacienteRepository pacienteRepository;
     private final ProfissionalRepository profissionalRepository;
+    private final AgendaService agendaService;
 
     public ConsultaController(
             ConsultaRepository consultaRepository,
             PacienteRepository pacienteRepository,
-            ProfissionalRepository profissionalRepository) {
+            ProfissionalRepository profissionalRepository,
+            AgendaService agendaService) {
         this.consultaRepository = consultaRepository;
         this.pacienteRepository = pacienteRepository;
         this.profissionalRepository = profissionalRepository;
+        this.agendaService = agendaService;
     }
 
-    
+   
     @GetMapping
-    public List<Consulta> listar(@RequestParam(required = false) StatusConsulta status) {
-        return status == null ? consultaRepository.findAll() : consultaRepository.findByStatus(status);
+    public List<Consulta> listar(@RequestParam(required = false) StatusConsulta status,
+                                 @RequestParam(required = false) Long profissionalId,
+                                 @RequestParam(required = false) Long pacienteId) {
+        Criterio<Atendimento> criterio = Criterio.<Atendimento>todos()
+                .e(Criterio.se(status != null, CriteriosAtendimento.comSituacao(status == null ? "" : status.name())))
+                .e(Criterio.se(profissionalId != null, CriteriosAtendimento.doProfissional(profissionalId)))
+                .e(Criterio.se(pacienteId != null, CriteriosAtendimento.doPaciente(pacienteId)));
+        return ProcessadorDeDados.filtrarEOrdenar(consultaRepository.findAll(), criterio, Ordenacoes.porDataHora());
     }
 
     @GetMapping("/{id}")
@@ -55,6 +70,7 @@ public class ConsultaController {
 
         associarPacienteEProfissional(consulta);
         consulta.validar();
+        agendaService.verificarDisponibilidade(consulta);
 
         Consulta consultaSalva = consultaRepository.save(consulta);
 
@@ -82,6 +98,7 @@ public class ConsultaController {
         consulta.setPaciente(dadosConsulta.getPaciente());
         consulta.setProfissional(dadosConsulta.getProfissional());
         consulta.setDataHora(dadosConsulta.getDataHora());
+        consulta.setDuracaoMinutos(dadosConsulta.getDuracaoMinutos());
 
         if (consulta instanceof ConsultaRotina atual && dadosConsulta instanceof ConsultaRotina novos) {
             atual.setMotivo(novos.getMotivo());
@@ -91,6 +108,7 @@ public class ConsultaController {
         }
 
         consulta.validar();
+        agendaService.verificarDisponibilidade(consulta);
 
         return ResponseEntity.ok(consultaRepository.save(consulta));
     }
@@ -177,3 +195,4 @@ public class ConsultaController {
 
     public record ObservacoesRequest(String observacoes) {}
 }
+
