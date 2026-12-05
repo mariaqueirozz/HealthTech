@@ -5,6 +5,7 @@ import com.healthtech.hospital.exception.RegraDeNegocioException;
 import com.healthtech.hospital.model.*;
 import com.healthtech.hospital.model.enums.StatusCirurgia;
 import com.healthtech.hospital.repository.*;
+import com.healthtech.hospital.service.AgendaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +20,16 @@ public class ProcedimentoCirurgicoController {
     private final ProcedimentoCirurgicoRepository procedimentoRepository;
     private final PacienteRepository pacienteRepository;
     private final ProfissionalRepository profissionalRepository;
+    private final AgendaService agendaService;
 
-    public ProcedimentoCirurgicoController(ProcedimentoCirurgicoRepository procedimentoRepository, PacienteRepository pacienteRepository, ProfissionalRepository profissionalRepository) {
+    public ProcedimentoCirurgicoController(ProcedimentoCirurgicoRepository procedimentoRepository,
+                                           PacienteRepository pacienteRepository,
+                                           ProfissionalRepository profissionalRepository,
+                                           AgendaService agendaService) {
         this.procedimentoRepository = procedimentoRepository;
         this.pacienteRepository = pacienteRepository;
         this.profissionalRepository = profissionalRepository;
+        this.agendaService = agendaService;
     }
 
     /** Filtros opcionais: ?cirurgiaoId=1 e ?status=AGENDADO */
@@ -55,19 +61,38 @@ public class ProcedimentoCirurgicoController {
         return buscar(id);
     }
 
+    /**
+     * Agenda um procedimento. Regras verificadas:
+     * cirurgião habilitado para o tipo de cirurgia (ProfissionalIncompativelException),
+     * cirurgião, paciente e sala cirúrgica livres no período (AtendimentoIndisponivelException).
+     */
     @PostMapping
     public ResponseEntity<ProcedimentoCirurgico> cadastrar(@Valid @RequestBody ProcedimentoCirurgico procedimento) {
-        if (procedimento.getPacienteId() == null || procedimento.getProfissionalId() == null) {
-            throw new RegraDeNegocioException("Informe pacienteId e profissionalId.");
-        }
-        Paciente paciente = pacienteRepository.findById(procedimento.getPacienteId())
-                .orElseThrow(() -> new RegraDeNegocioException("Paciente não encontrado."));
-        Profissional profissional = profissionalRepository.findById(procedimento.getProfissionalId())
-                .orElseThrow(() -> new RegraDeNegocioException("Profissional não encontrado."));
-        procedimento.setPaciente(paciente);
-        procedimento.setProfissional(profissional);
+        associar(procedimento, procedimento);
         procedimento.validar();
+        agendaService.verificarDisponibilidade(procedimento);
         return ResponseEntity.status(HttpStatus.CREATED).body(procedimentoRepository.save(procedimento));
+    }
+
+    /** Reagenda/edita um procedimento que ainda não começou. */
+    @PutMapping("/{id}")
+    public ResponseEntity<ProcedimentoCirurgico> atualizar(@PathVariable Long id,
+                                                           @Valid @RequestBody ProcedimentoCirurgico dados) {
+        ProcedimentoCirurgico procedimento = buscar(id);
+        if (procedimento.getStatus() != StatusCirurgia.AGENDADO) {
+            throw new RegraDeNegocioException("Só é possível editar procedimentos agendados (situação atual: "
+                    + procedimento.getStatus() + ").");
+        }
+        associar(procedimento, dados);
+        procedimento.setDataHora(dados.getDataHora());
+        procedimento.setDuracaoMinutos(dados.getDuracaoMinutos());
+        procedimento.setDescricao(dados.getDescricao());
+        procedimento.setTipoCirurgia(dados.getTipoCirurgia());
+        procedimento.setSalaCirurgica(dados.getSalaCirurgica());
+        procedimento.setObservacoesPreOperatorias(dados.getObservacoesPreOperatorias());
+        procedimento.validar();
+        agendaService.verificarDisponibilidade(procedimento);
+        return ResponseEntity.ok(procedimentoRepository.save(procedimento));
     }
 
     // ---------- Situação do procedimento ----------
@@ -101,6 +126,18 @@ public class ProcedimentoCirurgicoController {
         ProcedimentoCirurgico procedimento = buscar(id);
         acao.accept(procedimento);
         return ResponseEntity.ok(procedimentoRepository.save(procedimento));
+    }
+
+    private void associar(ProcedimentoCirurgico destino, ProcedimentoCirurgico dados) {
+        if (dados.getPacienteId() == null || dados.getProfissionalId() == null) {
+            throw new RegraDeNegocioException("Informe pacienteId e profissionalId.");
+        }
+        Paciente paciente = pacienteRepository.findById(dados.getPacienteId())
+                .orElseThrow(() -> new RegraDeNegocioException("Paciente não encontrado."));
+        Profissional profissional = profissionalRepository.findById(dados.getProfissionalId())
+                .orElseThrow(() -> new RegraDeNegocioException("Profissional não encontrado."));
+        destino.setPaciente(paciente);
+        destino.setProfissional(profissional);
     }
 
     private ProcedimentoCirurgico buscar(Long id) {
