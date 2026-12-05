@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emergências - HealthTech</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <aside id="menu" class="sidebar"></aside>
+
+  <main class="main">
+    <h1 class="page-title">Emergências</h1>
+    <p class="subtitle">Fila de atendimento ordenada pela classificação de prioridade.</p>
+
+    <div class="toolbar">
+      <label><input type="checkbox" id="mostrar-concluidas"> Mostrar atendimentos concluídos</label>
+      <button type="button" class="btn btn-sec" id="atualizar">Atualizar fila</button>
+    </div>
+
+    <div class="content-grid">
+      <section class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Prioridade</th>
+              <th>Paciente</th>
+              <th>Médico</th>
+              <th>Chegada</th>
+              <th>Situação</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+        <p class="muted" style="margin-top: 12px">
+          Ordem: Crítica → Alta → Moderada → Baixa. Com a mesma prioridade, quem chegou antes é atendido primeiro.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2 class="form-title">Registrar emergência</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="paciente">Paciente</label>
+            <select id="paciente" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="medico">Médico responsável</label>
+            <select id="medico" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="prioridade">Classificação de prioridade</label>
+            <select id="prioridade" class="form-control" required>
+              <option value="CRITICA">Crítica</option>
+              <option value="ALTA">Alta</option>
+              <option value="MODERADA" selected>Moderada</option>
+              <option value="BAIXA">Baixa</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn">Registrar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const lista = $('lista');
+    let emergencias = [];
+
+    async function carregarCadastros() {
+      try {
+        const [pacientes, profissionais] = await Promise.all([api.get('/pacientes'), api.get('/profissionais')]);
+        preencherSelect($('paciente'), pacientes, p => p.nome, 'Selecione...');
+        preencherSelect($('medico'), profissionais, descreverProfissional, 'Selecione...');
+      } catch (e) { tratarErro(e); }
+    }
+
+    async function carregar() {
+      try {
+        emergencias = await api.get($('mostrar-concluidas').checked ? '/emergencias' : '/emergencias/fila');
+        lista.innerHTML = emergencias.length ? emergencias.map((e, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${seloPrioridade(e.prioridade)}</td>
+            <td>${esc(e.paciente.nome)}</td>
+            <td>${esc(e.profissional.nome)}</td>
+            <td>${formatarDataHora(e.dataHora)}</td>
+            <td>${selo(e.status)}</td>
+            <td class="acoes">
+              ${e.status === 'AGUARDANDO' ? `<button class="btn-small" data-acao="iniciar" data-id="${e.id}">Iniciar</button>` : ''}
+              ${e.status === 'INICIADO' ? `<button class="btn-small" data-acao="concluir" data-id="${e.id}">Concluir</button>` : ''}
+            </td>
+          </tr>`).join('') : linhaVazia(7, 'Nenhum paciente na fila de emergência.');
+      } catch (e) { tratarErro(e); }
+    }
+
+    lista.addEventListener('click', async (e) => {
+      const botao = e.target.closest('button[data-acao]');
+      if (!botao) return;
+      try {
+        await api.patch(`/emergencias/${botao.dataset.id}/${botao.dataset.acao}`);
+        avisar(botao.dataset.acao === 'iniciar' ? 'Atendimento iniciado.' : 'Atendimento concluído.');
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api.post('/emergencias', {
+          tipo: 'EMERGENCIA',
+          pacienteId: Number($('paciente').value),
+          profissionalId: Number($('medico').value),
+          prioridade: $('prioridade').value
+        });
+        avisar('Emergência registrada na fila.');
+        $('form').reset();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
+
+    $('mostrar-concluidas').addEventListener('change', carregar);
+    $('atualizar').addEventListener('click', carregar);
+    carregarCadastros();
+    carregar();
+  </script>
+</body>
+</html>
