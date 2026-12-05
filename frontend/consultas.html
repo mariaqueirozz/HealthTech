@@ -7,203 +7,265 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-  <aside class="sidebar">
-    <div class="logo">HealthTech</div>
-
-    <nav class="nav">
-      <a href="painel.html">Painel</a>
-      <a href="pacientes.html">Pacientes</a>
-      <a href="profissionais.html">Profissionais</a>
-      <a href="consultas.html" class="active">Consultas</a>
-      <a href="internacoes.html">Internações</a>
-      <a href="quartos.html">Quartos</a>
-      <a href="historico.html">Histórico médico</a>
-      <a href="index.html">Sair</a>
-    </nav>
-  </aside>
+  <aside id="menu" class="sidebar"></aside>
 
   <main class="main">
-
     <h1 class="page-title">Consultas</h1>
-    <p class="subtitle">Agendamento e controle de consultas.</p>
+    <p class="subtitle">Agendamento com controle de disponibilidade do profissional e do paciente.</p>
 
     <div class="toolbar">
-      <input type="text" class="search" id="busca" placeholder="Buscar" aria-label="Buscar consultas">
+      <select id="f-profissional" class="form-control" aria-label="Filtrar por profissional"></select>
+      <select id="f-paciente" class="form-control" aria-label="Filtrar por paciente"></select>
+      <select id="f-status" class="form-control" aria-label="Filtrar por situação">
+        <option value="">Todas as situações</option>
+        <option value="AGENDADA">Agendada</option>
+        <option value="CONFIRMADA">Confirmada</option>
+        <option value="EM_ATENDIMENTO">Em atendimento</option>
+        <option value="CONCLUIDA">Concluída</option>
+        <option value="CANCELADA">Cancelada</option>
+        <option value="NAO_COMPARECEU">Não compareceu</option>
+      </select>
       <button type="button" class="btn" id="nova">Nova consulta</button>
     </div>
 
     <div class="content-grid">
-
       <section class="card table-wrap">
         <table>
           <thead>
             <tr>
               <th>Paciente</th>
               <th>Profissional</th>
-              <th>Data</th>
-              <th>Horário</th>
+              <th>Tipo</th>
+              <th>Data e horário</th>
               <th>Situação</th>
               <th>Ações</th>
             </tr>
           </thead>
-          <tbody id="lista">
-            <tr>
-              <td>Ana Souza</td>
-              <td>Dr. Paulo Mendes</td>
-              <td>30/09/2026</td>
-              <td>09:00</td>
-              <td><span class="selo agendada">Agendada</span></td>
-              <td>
-                <button class="btn-small" data-acao="editar">Editar</button>
-                <button class="btn-small" data-acao="excluir">Excluir</button>
-              </td>
-            </tr>
-            <tr>
-              <td>Carlos Lima</td>
-              <td>Dra. Helena Costa</td>
-              <td>30/09/2026</td>
-              <td>10:30</td>
-              <td><span class="selo agendada">Agendada</span></td>
-              <td>
-                <button class="btn-small" data-acao="editar">Editar</button>
-                <button class="btn-small" data-acao="excluir">Excluir</button>
-              </td>
-            </tr>
-            <tr>
-              <td>Beatriz Rocha</td>
-              <td>Dr. Paulo Mendes</td>
-              <td>25/09/2026</td>
-              <td>14:00</td>
-              <td><span class="selo realizada">Realizada</span></td>
-              <td>
-                <button class="btn-small" data-acao="editar">Editar</button>
-                <button class="btn-small" data-acao="excluir">Excluir</button>
-              </td>
-            </tr>
-          </tbody>
+          <tbody id="lista"></tbody>
         </table>
       </section>
 
       <section class="card">
-
-        <h2 class="form-title">Cadastrar consulta</h2>
-
-        <div class="form-group">
-          <label for="paciente">Paciente</label>
-          <select id="paciente" class="form-control">
-            <option>Ana Souza</option>
-            <option>Carlos Lima</option>
-            <option>Beatriz Rocha</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="profissional">Profissional</label>
-          <select id="profissional" class="form-control">
-            <option>Dr. Paulo Mendes</option>
-            <option>Dra. Helena Costa</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="data">Data</label>
-          <input type="date" id="data" class="form-control">
-        </div>
-
-        <div class="form-group">
-          <label for="horario">Horário</label>
-          <input type="time" id="horario" class="form-control">
-        </div>
-
-        <div class="form-group">
-          <label for="motivo">Motivo</label>
-          <input type="text" id="motivo" class="form-control">
-        </div>
-
-        <div class="form-group">
-          <label for="obs">Observações médicas</label>
-          <textarea id="obs" class="form-control"></textarea>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" class="btn" id="salvar">Salvar</button>
-        </div>
-
+        <h2 class="form-title" id="titulo-form">Agendar consulta</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="tipo">Tipo de consulta</label>
+            <select id="tipo" class="form-control">
+              <option value="CONSULTA_ROTINA">Consulta de rotina</option>
+              <option value="CONSULTA_ESPECIALIZADA">Consulta especializada</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="paciente">Paciente</label>
+            <select id="paciente" class="form-control" required></select>
+          </div>
+          <div class="form-group oculto" id="grupo-especialidade">
+            <label for="especialidade">Especialidade</label>
+            <select id="especialidade" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="profissional">Profissional</label>
+            <select id="profissional" class="form-control" required></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="data">Data</label>
+              <input type="date" id="data" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="horario">Horário</label>
+              <input type="time" id="horario" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="duracao">Duração (minutos)</label>
+            <input type="number" id="duracao" class="form-control" min="5" max="720" step="5" value="30">
+          </div>
+          <div id="disponibilidade" class="disponibilidade oculto"></div>
+          <div class="form-group" id="grupo-motivo">
+            <label for="motivo">Motivo da consulta</label>
+            <input type="text" id="motivo" class="form-control">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-sec" id="cancelar">Limpar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
       </section>
-
     </div>
   </main>
 
+  <script src="js/api.js"></script>
   <script>
-    const lista = document.getElementById('lista');
-    const busca = document.getElementById('busca');
+    const $ = (id) => document.getElementById(id);
+    const lista = $('lista');
+    let consultas = [];
+    let profissionais = [];
+    let editandoId = null;
 
     
-    busca.addEventListener('input', () => {
-      const termo = busca.value.toLowerCase();
-      lista.querySelectorAll('tr').forEach(tr => {
-        tr.hidden = !tr.textContent.toLowerCase().includes(termo);
-      });
-    });
+    const ACOES = {
+      AGENDADA: [['confirmar', 'Confirmar'], ['cancelar', 'Cancelar'], ['nao-compareceu', 'Faltou']],
+      CONFIRMADA: [['iniciar', 'Iniciar'], ['cancelar', 'Cancelar'], ['nao-compareceu', 'Faltou']],
+      EM_ATENDIMENTO: [['concluir', 'Concluir'], ['observacoes', 'Observações']],
+      CONCLUIDA: [['observacoes', 'Observações']]
+    };
+
+    async function carregarCadastros() {
+      try {
+        const [pacientes, profs] = await Promise.all([api.get('/pacientes'), api.get('/profissionais')]);
+        profissionais = profs;
+        preencherSelect($('paciente'), pacientes, p => p.nome, 'Selecione...');
+        preencherSelect($('f-paciente'), pacientes, p => p.nome, 'Todos os pacientes');
+        preencherSelect($('f-profissional'), profissionais, descreverProfissional, 'Todos os profissionais');
+        const especialidades = [...new Set(profissionais.filter(p => p.especialidade).map(p => p.especialidade))];
+        $('especialidade').innerHTML = especialidades.map(e => `<option>${esc(e)}</option>`).join('');
+        atualizarProfissionais();
+      } catch (e) { tratarErro(e); }
+    }
 
     
-    document.getElementById('nova').addEventListener('click', () => {
-      document.getElementById('paciente').focus();
-    });
+    function atualizarProfissionais() {
+      const especializada = $('tipo').value === 'CONSULTA_ESPECIALIZADA';
+      $('grupo-especialidade').classList.toggle('oculto', !especializada);
+      $('grupo-motivo').classList.toggle('oculto', especializada);
+      const opcoes = especializada
+        ? profissionais.filter(p => p.especialidade && p.especialidade.toLowerCase() === $('especialidade').value.toLowerCase())
+        : profissionais;
+      preencherSelect($('profissional'), opcoes, descreverProfissional, 'Selecione...');
+      verificarDisponibilidade();
+    }
+
+    async function carregar() {
+      try {
+        consultas = await api.get('/consultas' + query({
+          profissionalId: $('f-profissional').value,
+          pacienteId: $('f-paciente').value,
+          status: $('f-status').value
+        }));
+        lista.innerHTML = consultas.length ? consultas.map(c => `
+          <tr>
+            <td>${esc(c.paciente.nome)}</td>
+            <td>${esc(descreverProfissional(c.profissional))}</td>
+            <td>${esc(NOMES_MODALIDADE[c.tipo] || c.tipo)}<br><span class="muted">${esc(c.motivo || c.especialidade || '')}</span></td>
+            <td>${formatarData(c.dataHora)}<br><span class="muted">${formatarHora(c.dataHora)} às ${formatarHora(c.horarioTermino)}</span></td>
+            <td>${selo(c.status)}</td>
+            <td class="acoes">
+              ${(ACOES[c.status] || []).map(([acao, nome]) =>
+                `<button class="btn-small" data-acao="${acao}" data-id="${c.id}">${nome}</button>`).join('')}
+              ${['AGENDADA', 'CONFIRMADA'].includes(c.status) ? `
+                <button class="btn-small" data-acao="editar" data-id="${c.id}">Editar</button>
+                <button class="btn-small perigo" data-acao="excluir" data-id="${c.id}">Excluir</button>` : ''}
+              ${c.observacoes ? `<div class="muted" title="${esc(c.observacoes)}">Obs: ${esc(c.observacoes.substring(0, 40))}</div>` : ''}
+            </td>
+          </tr>`).join('') : linhaVazia(6);
+      } catch (e) { tratarErro(e); }
+    }
 
     
-    lista.addEventListener('click', (e) => {
+    let temporizador;
+    function verificarDisponibilidade() {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(async () => {
+        const caixa = $('disponibilidade');
+        const dataHora = juntarDataHora($('data').value, $('horario').value);
+        if (!$('profissional').value || !dataHora) { caixa.classList.add('oculto'); return; }
+        try {
+          const r = await api.get('/agenda/disponibilidade' + query({
+            profissionalId: $('profissional').value,
+            pacienteId: $('paciente').value,
+            dataHora,
+            duracaoMinutos: $('duracao').value,
+            ignorarId: editandoId
+          }));
+          caixa.textContent = r.disponivel ? '✔ ' + r.mensagem : '✖ ' + r.mensagem;
+          caixa.className = 'disponibilidade ' + (r.disponivel ? 'livre' : 'ocupada');
+        } catch (e) { caixa.classList.add('oculto'); }
+      }, 300);
+    }
+
+    function limpar() {
+      $('form').reset();
+      editandoId = null;
+      $('tipo').disabled = false;
+      $('titulo-form').textContent = 'Agendar consulta';
+      $('disponibilidade').classList.add('oculto');
+      atualizarProfissionais();
+    }
+
+    lista.addEventListener('click', async (e) => {
       const botao = e.target.closest('button[data-acao]');
       if (!botao) return;
-      const linha = botao.closest('tr');
+      const consulta = consultas.find(c => c.id === Number(botao.dataset.id));
+      const acao = botao.dataset.acao;
 
-      if (botao.dataset.acao === 'excluir') {
-        if (confirm('Excluir esta consulta?')) linha.remove();
-      } else {
-        const c = linha.children;
-        document.getElementById('paciente').value = c[0].textContent;
-        document.getElementById('profissional').value = c[1].textContent;
-        const [d, m, a] = c[2].textContent.split('/');
-        document.getElementById('data').value = `${a}-${m}-${d}`;
-        document.getElementById('horario').value = c[3].textContent;
-        linha.remove();
-        document.getElementById('paciente').focus();
-      }
+      try {
+        if (acao === 'editar') {
+          editandoId = consulta.id;
+          $('tipo').value = consulta.tipo;
+          $('tipo').disabled = true;
+          if (consulta.especialidade) $('especialidade').value = consulta.especialidade;
+          atualizarProfissionais();
+          $('paciente').value = consulta.paciente.id;
+          $('profissional').value = consulta.profissional.id;
+          $('data').value = consulta.dataHora.substring(0, 10);
+          $('horario').value = formatarHora(consulta.dataHora);
+          $('duracao').value = consulta.duracaoMinutos;
+          $('motivo').value = consulta.motivo || '';
+          $('titulo-form').textContent = 'Editar consulta';
+          verificarDisponibilidade();
+          return;
+        }
+        if (acao === 'excluir') {
+          if (!confirm('Excluir esta consulta?')) return;
+          await api.del('/consultas/' + consulta.id);
+          avisar('Consulta excluída.');
+        } else if (acao === 'observacoes') {
+          const texto = prompt('Observações médicas:', consulta.observacoes || '');
+          if (texto === null) return;
+          await api.patch(`/consultas/${consulta.id}/observacoes`, { observacoes: texto });
+          avisar('Observações registradas.');
+        } else {
+          await api.patch(`/consultas/${consulta.id}/${acao}`);
+          avisar('Situação da consulta atualizada.');
+        }
+        carregar();
+      } catch (erro) { tratarErro(erro); }
     });
 
-    
-    document.getElementById('salvar').addEventListener('click', () => {
-      const paciente = document.getElementById('paciente').value;
-      const profissional = document.getElementById('profissional').value;
-      const data = document.getElementById('data').value;
-      const horario = document.getElementById('horario').value;
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = {
+        tipo: $('tipo').value,
+        pacienteId: Number($('paciente').value),
+        profissionalId: Number($('profissional').value),
+        dataHora: juntarDataHora($('data').value, $('horario').value),
+        duracaoMinutos: Number($('duracao').value) || null
+      };
+      if (dados.tipo === 'CONSULTA_ROTINA') dados.motivo = $('motivo').value.trim();
+      else dados.especialidade = $('especialidade').value;
 
-      if (!data || !horario) {
-        alert('Informe a data e o horário da consulta.');
-        return;
-      }
-
-      const [a, m, d] = data.split('-');
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td></td><td></td>
-        <td>${d}/${m}/${a}</td>
-        <td>${horario}</td>
-        <td><span class="selo agendada">Agendada</span></td>
-        <td>
-          <button class="btn-small" data-acao="editar">Editar</button>
-          <button class="btn-small" data-acao="excluir">Excluir</button>
-        </td>`;
-      tr.children[0].textContent = paciente;
-      tr.children[1].textContent = profissional;
-      lista.appendChild(tr);
-
-      document.getElementById('data').value = '';
-      document.getElementById('horario').value = '';
-      document.getElementById('motivo').value = '';
-      document.getElementById('obs').value = '';
+      try {
+        if (editandoId) {
+          await api.put('/consultas/' + editandoId, dados);
+          avisar('Consulta atualizada.');
+        } else {
+          await api.post('/consultas', dados);
+          avisar('Consulta agendada.');
+        }
+        limpar();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
     });
+
+    $('tipo').addEventListener('change', atualizarProfissionais);
+    $('especialidade').addEventListener('change', atualizarProfissionais);
+    ['paciente', 'profissional', 'data', 'horario', 'duracao'].forEach(id => $(id).addEventListener('change', verificarDisponibilidade));
+    ['f-profissional', 'f-paciente', 'f-status'].forEach(id => $(id).addEventListener('change', carregar));
+    $('cancelar').addEventListener('click', limpar);
+    $('nova').addEventListener('click', () => { limpar(); $('paciente').focus(); });
+
+    carregarCadastros().then(carregar);
   </script>
 </body>
 </html>
