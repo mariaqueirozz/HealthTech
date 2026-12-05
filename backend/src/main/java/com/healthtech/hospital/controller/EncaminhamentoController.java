@@ -2,7 +2,9 @@ package com.healthtech.hospital.controller;
 
 import com.healthtech.hospital.model.*;
 import com.healthtech.hospital.repository.*;
+import com.healthtech.hospital.exception.ProfissionalIncompativelException;
 import com.healthtech.hospital.exception.RegraDeNegocioException;
+import com.healthtech.hospital.service.AgendaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,11 +16,14 @@ public class EncaminhamentoController {
     private final ProfissionalRepository profissionalRepository;
     private final PacienteRepository pacienteRepository;
     private final ConsultaRepository consultaRepository;
+    private final AgendaService agendaService;
 
-    public EncaminhamentoController(ProfissionalRepository profissionalRepository, PacienteRepository pacienteRepository, ConsultaRepository consultaRepository) {
+    public EncaminhamentoController(ProfissionalRepository profissionalRepository, PacienteRepository pacienteRepository,
+                                    ConsultaRepository consultaRepository, AgendaService agendaService) {
         this.profissionalRepository = profissionalRepository;
         this.pacienteRepository = pacienteRepository;
         this.consultaRepository = consultaRepository;
+        this.agendaService = agendaService;
     }
 
     @PostMapping("/{clinicoId}/encaminhamentos")
@@ -33,10 +38,11 @@ public class EncaminhamentoController {
         Profissional profissionalEspecialista = profissionalRepository.findById(dados.especialistaId())
                 .orElseThrow(() -> new RegraDeNegocioException("Médico especialista não encontrado."));
         if (!(profissionalEspecialista instanceof MedicoEspecialista especialista)) {
-            throw new RegraDeNegocioException("O profissional indicado não é um médico especialista.");
+            throw new ProfissionalIncompativelException("O profissional indicado não é um médico especialista.");
         }
         LocalDateTime dataHora = dados.dataHora() == null ? LocalDateTime.now().plusDays(1) : dados.dataHora();
         ConsultaEspecializada consulta = clinico.encaminhar(paciente, especialista, dataHora);
+        agendaService.verificarDisponibilidade(consulta);
         return ResponseEntity.status(HttpStatus.CREATED).body(consultaRepository.save(consulta));
     }
 
