@@ -7,69 +7,124 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="logo">HealthTech</div>
-        <nav class="nav">
-            <a href="painel.html" class="active">Painel</a>
-            <a href="pacientes.html">Pacientes</a>
-            <a href="profissionais.html">Profissionais</a>
-            <a href="consultas.html">Consultas</a>
-            <a href="internacoes.html">Internações</a>
-            <a href="quartos.html">Quartos</a>
-            <a href="historico.html">Histórico médico</a>
-            <a href="index.html">Sair</a>
-        </nav>
-    </aside>
+    <aside id="menu" class="sidebar"></aside>
 
     <main class="main">
         <h1 class="page-title">Painel</h1>
-        <p class="subtitle">Resumo do dia.</p>
+        <p class="subtitle">Indicadores gerenciais do hospital.</p>
+
+        <div class="toolbar">
+            <label>De <input type="date" id="inicio" class="form-control"></label>
+            <label>até <input type="date" id="fim" class="form-control"></label>
+            <button type="button" class="btn" id="aplicar">Aplicar período</button>
+            <button type="button" class="btn btn-sec" id="todo-periodo">Todo o período</button>
+        </div>
 
         <section class="stats">
             <div class="card">
-                <div class="stat-number">12</div>
-                <div class="stat-label">Consultas hoje</div>
+                <div class="stat-number" id="consultas-realizadas">–</div>
+                <div class="stat-label">Consultas realizadas no período</div>
             </div>
             <div class="card">
-                <div class="stat-number">8</div>
+                <div class="stat-number" id="internados">–</div>
                 <div class="stat-label">Pacientes internados</div>
             </div>
             <div class="card">
-                <div class="stat-number">5</div>
+                <div class="stat-number" id="quartos-disponiveis">–</div>
                 <div class="stat-label">Quartos disponíveis</div>
             </div>
             <div class="card">
-                <div class="stat-number">14</div>
-                <div class="stat-label">Profissionais ativos</div>
+                <div class="stat-number" id="quartos-ocupados">–</div>
+                <div class="stat-label">Quartos ocupados</div>
             </div>
         </section>
 
-        <section class="card">
-            <h2 class="section-title">Próximas consultas</h2>
-            <div class="table-wrap">
+        <div class="painel-grid">
+            <section class="card">
+                <h2 class="section-title">Atendimentos por modalidade</h2>
+                <div id="por-modalidade"></div>
+            </section>
+            <section class="card">
+                <h2 class="section-title">Atendimentos por profissional</h2>
+                <div id="por-profissional"></div>
+            </section>
+        </div>
+
+        <div class="painel-grid">
+            <section class="card table-wrap">
+                <h2 class="section-title">Fila de emergência</h2>
                 <table>
-                    <thead>
-                        <tr>
-                            <th>Paciente</th>
-                            <th>Profissional</th>
-                            <th>Horário</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Ana Souza</td>
-                            <td>Dr. Paulo Mendes</td>
-                            <td>09:00</td>
-                        </tr>
-                        <tr>
-                            <td>Carlos Lima</td>
-                            <td>Dra. Helena Costa</td>
-                            <td>10:30</td>
-                        </tr>
-                    </tbody>
+                    <thead><tr><th>Prioridade</th><th>Paciente</th><th>Chegada</th></tr></thead>
+                    <tbody id="fila"></tbody>
                 </table>
-            </div>
-        </section>
+            </section>
+            <section class="card table-wrap">
+                <h2 class="section-title">Próximas consultas</h2>
+                <table>
+                    <thead><tr><th>Paciente</th><th>Profissional</th><th>Data e horário</th></tr></thead>
+                    <tbody id="proximas"></tbody>
+                </table>
+            </section>
+        </div>
     </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        function barras(dados, nomes = {}) {
+            const itens = Object.entries(dados || {}).sort((a, b) => b[1] - a[1]);
+            if (!itens.length) return '<p class="muted">Nenhum atendimento no período.</p>';
+            const maximo = Math.max(...itens.map(([, v]) => v));
+            return itens.map(([rotulo, valor]) => `
+                <div class="barra-item">
+                    <div class="barra-rotulo"><span>${esc(nomes[rotulo] || rotulo)}</span><strong>${valor}</strong></div>
+                    <div class="barra"><span style="width: ${(valor / maximo) * 100}%"></span></div>
+                </div>`).join('');
+        }
+
+        async function carregarIndicadores(inicio, fim) {
+            try {
+                const ind = await api.get('/indicadores' + query({ inicio, fim }));
+                $('consultas-realizadas').textContent = ind.consultasRealizadas;
+                $('internados').textContent = ind.pacientesInternados;
+                $('quartos-disponiveis').textContent = ind.quartosDisponiveis;
+                $('quartos-ocupados').textContent = ind.quartosOcupados;
+                $('por-modalidade').innerHTML = barras(ind.atendimentosPorModalidade, NOMES_MODALIDADE);
+                $('por-profissional').innerHTML = barras(ind.atendimentosPorProfissional);
+            } catch (e) { tratarErro(e); }
+        }
+
+        async function carregarListas() {
+            try {
+                const [fila, consultas] = await Promise.all([
+                    api.get('/emergencias/fila'),
+                    api.get('/atendimentos' + query({ situacao: 'AGENDADA', inicio: hojeISO(), ordem: 'data' }))
+                ]);
+                $('fila').innerHTML = fila.length ? fila.slice(0, 6).map(e => `
+                    <tr><td>${seloPrioridade(e.prioridade)}</td><td>${esc(e.paciente.nome)}</td><td>${formatarDataHora(e.dataHora)}</td></tr>`).join('')
+                    : linhaVazia(3, 'Fila vazia.');
+                const proximas = consultas.filter(c => c.modalidade.startsWith('CONSULTA')).slice(0, 6);
+                $('proximas').innerHTML = proximas.length ? proximas.map(c => `
+                    <tr><td>${esc(c.paciente.nome)}</td><td>${esc(c.profissional.nome)}</td><td>${formatarDataHora(c.dataHora)}</td></tr>`).join('')
+                    : linhaVazia(3, 'Nenhuma consulta agendada.');
+            } catch (e) { tratarErro(e); }
+        }
+
+        const trintaDiasAtras = new Date();
+        trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30);
+        $('inicio').value = trintaDiasAtras.toLocaleDateString('sv-SE');
+        $('fim').value = hojeISO();
+
+        $('aplicar').addEventListener('click', () => carregarIndicadores($('inicio').value, $('fim').value));
+        $('todo-periodo').addEventListener('click', () => {
+            $('inicio').value = '';
+            $('fim').value = '';
+            carregarIndicadores();
+        });
+
+        carregarIndicadores($('inicio').value, $('fim').value);
+        carregarListas();
+    </script>
 </body>
 </html>
