@@ -1,167 +1,209 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HealthTech - Internações</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Internações - HealthTech</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
+  <aside id="menu" class="sidebar"></aside>
 
-    <aside class="sidebar">
-        <div class="logo">HealthTech</div>
+  <main class="main">
+    <h1 class="page-title">Internações</h1>
+    <p class="subtitle">Controle das internações, altas e ocupação dos leitos.</p>
 
-        <nav class="nav">
-            <a href="painel.html">Painel</a>
-            <a href="pacientes.html">Pacientes</a>
-            <a href="profissionais.html">Profissionais</a>
-            <a href="consultas.html">Consultas</a>
-            <a href="internacoes.html" class="active">Internações</a>
-            <a href="quartos.html">Quartos</a>
-            <a href="historico.html">Histórico médico</a>
-            <a href="index.html">Sair</a>
-        </nav>
-    </aside>
+    <div class="toolbar">
+      <input type="text" class="search" id="busca" placeholder="Buscar" aria-label="Buscar internações">
+      <select id="f-situacao" class="form-control" aria-label="Filtrar por situação">
+        <option value="true">Internados agora</option>
+        <option value="false">Com alta (histórico)</option>
+        <option value="">Todas</option>
+      </select>
+      <select id="f-paciente" class="form-control" aria-label="Filtrar por paciente"></select>
+      <button type="button" class="btn" id="nova">Nova internação</button>
+    </div>
 
-    <main class="main">
+    <div class="content-grid">
+      <section class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Paciente</th>
+              <th>Quarto</th>
+              <th>Médico</th>
+              <th>Entrada</th>
+              <th>Previsão de alta</th>
+              <th>Alta</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </section>
 
-        <h1 class="page-title">Internações</h1>
-        <p class="subtitle">Controle de entrada e alta de pacientes.</p>
+      <section class="card">
+        <h2 class="form-title" id="titulo-form">Internar paciente</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="paciente">Paciente</label>
+            <select id="paciente" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="medico">Médico responsável</label>
+            <select id="medico" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="quarto">Quarto</label>
+            <select id="quarto" class="form-control" required></select>
+            <p class="muted">Quartos lotados aparecem desabilitados.</p>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="entrada">Data de entrada</label>
+              <input type="date" id="entrada" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="previsao">Previsão de alta</label>
+              <input type="date" id="previsao" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="obs">Observações</label>
+            <textarea id="obs" class="form-control"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-sec" id="cancelar">Limpar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
 
-        <div class="toolbar">
-            <input type="text" class="search" placeholder="Buscar internação">
-            <button class="btn">Nova internação</button>
-        </div>
+  <script src="js/api.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const lista = $('lista');
+    let internacoes = [];
+    let ocupacao = [];
+    let editandoId = null;
 
-        <div class="content-grid">
+    async function carregarCadastros() {
+      try {
+        const [pacientes, profissionais] = await Promise.all([api.get('/pacientes'), api.get('/profissionais')]);
+        preencherSelect($('paciente'), pacientes, p => p.nome, 'Selecione...');
+        preencherSelect($('f-paciente'), pacientes, p => p.nome, 'Todos os pacientes');
+        preencherSelect($('medico'), profissionais, descreverProfissional, 'Selecione...');
+      } catch (e) { tratarErro(e); }
+    }
 
-            <section class="card table-wrap">
+    /** Lista os quartos com as vagas; os lotados ficam desabilitados (exceto o quarto atual na edição). */
+    async function carregarQuartos(quartoAtualId) {
+      try {
+        ocupacao = await api.get('/quartos/ocupacao');
+        const select = $('quarto');
+        select.innerHTML = '<option value="">Selecione...</option>' + ocupacao.map(o => {
+          const q = o.quarto;
+          const atual = q.id === quartoAtualId;
+          const semVaga = o.vagas === 0 && !atual;
+          return `<option value="${q.id}" ${semVaga ? 'disabled' : ''}>
+            Quarto ${esc(q.numero)} · ${esc(q.tipo)} · ${o.vagas} vaga(s)${atual ? ' (atual)' : ''}</option>`;
+        }).join('');
+      } catch (e) { tratarErro(e); }
+    }
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Paciente</th>
-                            <th>Profissional</th>
-                            <th>Quarto</th>
-                            <th>Entrada</th>
-                            <th>Alta prevista</th>
-                            <th>Alta efetiva</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
+    async function carregar() {
+      try {
+        internacoes = await api.get('/internacoes' + query({
+          ativas: $('f-situacao').value,
+          pacienteId: $('f-paciente').value
+        }));
+        lista.innerHTML = internacoes.length ? internacoes.map(i => `
+          <tr>
+            <td>${esc(i.paciente.nome)}</td>
+            <td>${esc(i.quarto.numero)} <span class="muted">(${esc(i.quarto.tipo)})</span></td>
+            <td>${esc(i.profissional.nome)}</td>
+            <td>${formatarData(i.dataEntrada)}</td>
+            <td>${formatarData(i.dataPrevistaAlta)}</td>
+            <td>${i.dataEfetivaAlta ? formatarData(i.dataEfetivaAlta) : selo('ATIVA')}</td>
+            <td class="acoes">
+              ${!i.dataEfetivaAlta ? `
+                <button class="btn-small" data-acao="alta" data-id="${i.id}">Dar alta</button>
+                <button class="btn-small" data-acao="editar" data-id="${i.id}">Editar / transferir</button>` : ''}
+            </td>
+          </tr>`).join('') : linhaVazia(7);
+      } catch (e) { tratarErro(e); }
+    }
 
-                    <tbody>
+    function limpar() {
+      $('form').reset();
+      editandoId = null;
+      $('entrada').value = hojeISO();
+      $('titulo-form').textContent = 'Internar paciente';
+      carregarQuartos();
+    }
 
-                        <tr>
-                            <td>Carlos Lima</td>
-                            <td>Dr. Paulo Mendes</td>
-                            <td>203</td>
-                            <td>27/09/2026</td>
-                            <td>02/10/2026</td>
-                            <td>-</td>
-                            <td>
-                                <button class="btn-small">Editar</button>
-                                <button class="btn-small">Excluir</button>
-                            </td>
-                        </tr>
+    lista.addEventListener('click', async (e) => {
+      const botao = e.target.closest('button[data-acao]');
+      if (!botao) return;
+      const i = internacoes.find(x => x.id === Number(botao.dataset.id));
 
-                        <tr>
-                            <td>Ana Souza</td>
-                            <td>Dra. Helena Costa</td>
-                            <td>105</td>
-                            <td>15/09/2026</td>
-                            <td>18/09/2026</td>
-                            <td>18/09/2026</td>
-                            <td>
-                                <button class="btn-small">Editar</button>
-                                <button class="btn-small">Excluir</button>
-                            </td>
-                        </tr>
+      if (botao.dataset.acao === 'alta') {
+        const data = prompt(`Data da alta de ${i.paciente.nome} (AAAA-MM-DD):`, hojeISO());
+        if (data === null) return;
+        try {
+          await api.patch(`/internacoes/${i.id}/alta` + query({ data }));
+          avisar('Alta registrada. O leito foi liberado.');
+          carregar();
+          carregarQuartos();
+        } catch (erro) { tratarErro(erro); }
+        return;
+      }
 
-                        <tr>
-                            <td>Beatriz Rocha</td>
-                            <td>Dr. Ricardo Alves</td>
-                            <td>305</td>
-                            <td>20/09/2026</td>
-                            <td>25/09/2026</td>
-                            <td>25/09/2026</td>
-                            <td>
-                                <button class="btn-small">Editar</button>
-                                <button class="btn-small">Excluir</button>
-                            </td>
-                        </tr>
+      editandoId = i.id;
+      await carregarQuartos(i.quarto.id);
+      $('paciente').value = i.paciente.id;
+      $('medico').value = i.profissional.id;
+      $('quarto').value = i.quarto.id;
+      $('entrada').value = i.dataEntrada || '';
+      $('previsao').value = i.dataPrevistaAlta || '';
+      $('obs').value = i.observacoes || '';
+      $('titulo-form').textContent = 'Editar / transferir internação';
+    });
 
-                    </tbody>
-                </table>
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = {
+        pacienteId: Number($('paciente').value),
+        profissionalId: Number($('medico').value),
+        quartoId: Number($('quarto').value),
+        dataEntrada: $('entrada').value,
+        dataPrevistaAlta: $('previsao').value || null,
+        observacoes: $('obs').value.trim()
+      };
+      try {
+        if (editandoId) {
+          await api.put('/internacoes/' + editandoId, dados);
+          avisar('Internação atualizada.');
+        } else {
+          await api.post('/internacoes', dados);
+          avisar('Paciente internado.');
+        }
+        limpar();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
 
-            </section>
+    ['f-situacao', 'f-paciente'].forEach(id => $(id).addEventListener('change', carregar));
+    $('cancelar').addEventListener('click', limpar);
+    $('nova').addEventListener('click', () => { limpar(); $('paciente').focus(); });
+    ativarBusca($('busca'), lista);
 
-            <section class="card">
-
-                <h2 class="form-title">Cadastrar internação</h2>
-
-                <div class="form-group">
-                    <label for="paciente">Paciente</label>
-                    <select id="paciente" class="form-control">
-                        <option>Selecione o paciente</option>
-                        <option>Ana Souza</option>
-                        <option>Carlos Lima</option>
-                        <option>Beatriz Rocha</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="profissional">Profissional responsável</label>
-                    <select id="profissional" class="form-control">
-                        <option>Selecione o profissional</option>
-                        <option>Dr. Paulo Mendes</option>
-                        <option>Dra. Helena Costa</option>
-                        <option>Dr. Ricardo Alves</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="quarto">Quarto</label>
-                    <select id="quarto" class="form-control">
-                        <option>Selecione o quarto</option>
-                        <option>105</option>
-                        <option>203</option>
-                        <option>305</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="entrada">Data de entrada</label>
-                    <input type="date" id="entrada" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="alta-prevista">Data prevista de alta</label>
-                    <input type="date" id="alta-prevista" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="alta-efetiva">Data efetiva de alta</label>
-                    <input type="date" id="alta-efetiva" class="form-control">
-                </div>
-
-                <div class="form-group">
-                    <label for="observacoes">Observações</label>
-                    <textarea id="observacoes" class="form-control"></textarea>
-                </div>
-
-                <div class="form-actions">
-                    <button class="btn">Salvar</button>
-                </div>
-
-            </section>
-
-        </div>
-
-    </main>
-
+    $('entrada').value = hojeISO();
+    carregarCadastros();
+    carregarQuartos();
+    carregar();
+  </script>
 </body>
-
 </html>
