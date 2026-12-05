@@ -14,10 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Controle de disponibilidade e agendamentos:
- * disponibilidade do profissional, atendimentos simultâneos do paciente e reserva de sala cirúrgica.
- */
+
 class RegrasAgendaTest {
 
     private static final LocalDateTime NOVE_HORAS = LocalDateTime.of(2030, 3, 10, 9, 0);
@@ -46,8 +43,7 @@ class RegrasAgendaTest {
         draFernanda.setAreaCirurgica("Geral");
     }
 
-    // ---------------- Disponibilidade do profissional ----------------
-
+    
     @Test
     @DisplayName("Profissional não pode ter dois atendimentos no mesmo horário")
     void profissionalOcupado() {
@@ -102,7 +98,7 @@ class RegrasAgendaTest {
         assertDoesNotThrow(() -> regras.verificarDisponibilidade(consulta, List.of(mesmaDoBanco)));
     }
 
-    // ---------------- Atendimentos simultâneos do paciente ----------------
+    
 
     @Test
     @DisplayName("Paciente não pode ter dois atendimentos simultâneos")
@@ -139,7 +135,7 @@ class RegrasAgendaTest {
         assertDoesNotThrow(() -> regras.verificarDisponibilidade(emergencia, List.of(consulta)));
     }
 
-    // ---------------- Sala cirúrgica ----------------
+    
 
     @Test
     @DisplayName("Sala cirúrgica não pode ser reservada para dois procedimentos no mesmo período")
@@ -169,7 +165,7 @@ class RegrasAgendaTest {
         assertDoesNotThrow(() -> regras.verificarDisponibilidade(nova, List.of(cancelada)));
     }
 
-    // ---------------- auxiliares ----------------
+    
 
     private ConsultaRotina consulta(Paciente paciente, Profissional profissional, LocalDateTime dataHora) {
         ConsultaRotina c = new ConsultaRotina();
@@ -198,7 +194,7 @@ class RegrasAgendaTest {
         return p;
     }
 
-    /** As entidades não têm setId (o id é gerado pelo banco); nos testes ele é definido por reflexão. */
+
     static <T> T comId(T entidade, Long id) {
         try {
             Class<?> classe = entidade.getClass();
