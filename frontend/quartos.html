@@ -7,191 +7,196 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-  <aside class="sidebar">
-    <div class="logo">HealthTech</div>
-
-    <nav class="nav">
-      <a href="painel.html">Painel</a>
-      <a href="pacientes.html">Pacientes</a>
-      <a href="profissionais.html">Profissionais</a>
-      <a href="consultas.html">Consultas</a>
-      <a href="internacoes.html">Internações</a>
-      <a href="quartos.html" class="active">Quartos</a>
-      <a href="historico.html">Histórico médico</a>
-      <a href="index.html">Sair</a>
-    </nav>
-  </aside>
+  <aside id="menu" class="sidebar"></aside>
 
   <main class="main">
-
     <h1 class="page-title">Quartos</h1>
     <p class="subtitle">Ocupação e disponibilidade dos quartos.</p>
 
     <div class="toolbar">
       <input type="text" class="search" id="busca" placeholder="Buscar" aria-label="Buscar quartos">
+      <label><input type="checkbox" id="so-disponiveis"> Somente quartos disponíveis</label>
       <button type="button" class="btn" id="novo">Novo quarto</button>
     </div>
 
     <div class="content-grid">
+      <div>
+        <section class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Número</th>
+                <th>Andar</th>
+                <th>Tipo</th>
+                <th>Ocupação</th>
+                <th>Situação</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="lista"></tbody>
+          </table>
+        </section>
 
-      <section class="card table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Número</th>
-              <th>Andar</th>
-              <th>Capacidade</th>
-              <th>Ocupação</th>
-              <th>Situação</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody id="lista">
-            <tr>
-              <td>105</td>
-              <td>1º</td>
-              <td>2</td>
-              <td>0/2</td>
-              <td><span class="selo disponivel">Disponível</span></td>
-              <td>
-                <button class="btn-small" data-acao="editar">Editar</button>
-                <button class="btn-small" data-acao="excluir">Excluir</button>
-              </td>
-            </tr>
-            <tr>
-              <td>203</td>
-              <td>2º</td>
-              <td>2</td>
-              <td>1/2</td>
-              <td><span class="selo disponivel">Disponível</span></td>
-              <td>
-                <button class="btn-small" data-acao="editar">Editar</button>
-                <button class="btn-small" data-acao="excluir">Excluir</button>
-              </td>
-            </tr>
-            <tr>
-              <td>204</td>
-              <td>2º</td>
-              <td>1</td>
-              <td>1/1</td>
-              <td><span class="selo ocupado">Ocupado</span></td>
-              <td>
-                <button class="btn-small" data-acao="editar">Editar</button>
-                <button class="btn-small" data-acao="excluir">Excluir</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+        <section class="card table-wrap oculto" id="painel-historico" style="margin-top: 20px">
+          <h2 class="section-title" id="titulo-historico">Histórico do quarto</h2>
+          <table>
+            <thead><tr><th>Paciente</th><th>Entrada</th><th>Saída</th><th>Médico</th></tr></thead>
+            <tbody id="historico"></tbody>
+          </table>
+        </section>
+      </div>
 
       <section class="card">
-
-        <h2 class="form-title">Cadastrar quarto</h2>
-
-        <div class="form-group">
-          <label for="numero">Número de identificação</label>
-          <input type="text" id="numero" class="form-control">
-        </div>
-
-        <div class="form-group">
-          <label for="andar">Andar</label>
-          <input type="number" id="andar" class="form-control" min="0">
-        </div>
-
-        <div class="form-group">
-          <label for="capacidade">Capacidade máxima</label>
-          <input type="number" id="capacidade" class="form-control" min="1">
-        </div>
-
-        <div class="form-group">
-          <label for="situacao">Situação</label>
-          <select id="situacao" class="form-control">
-            <option>Disponível</option>
-            <option>Ocupado</option>
-          </select>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" class="btn" id="salvar">Salvar</button>
-        </div>
-
+        <h2 class="form-title" id="titulo-form">Cadastrar quarto</h2>
+        <form id="form">
+          <div class="form-group">
+            <label for="numero">Número de identificação</label>
+            <input type="text" id="numero" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="andar">Andar</label>
+            <input type="number" id="andar" class="form-control" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="tipo">Tipo</label>
+            <select id="tipo" class="form-control">
+              <option value="ENFERMARIA" data-max="6">Enfermaria (até 6 leitos)</option>
+              <option value="APARTAMENTO" data-max="2">Apartamento (até 2 leitos)</option>
+              <option value="UTI" data-max="1">UTI (1 leito)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="capacidade">Capacidade máxima de pacientes</label>
+            <input type="number" id="capacidade" class="form-control" min="1" max="6" value="1" required>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-sec" id="cancelar">Limpar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
       </section>
-
     </div>
   </main>
 
+  <script src="js/api.js"></script>
   <script>
-    const lista = document.getElementById('lista');
-    const busca = document.getElementById('busca');
+    const $ = (id) => document.getElementById(id);
+    const lista = $('lista');
+    let ocupacao = [];
+    let editandoId = null;
 
-    
-    busca.addEventListener('input', () => {
-      const termo = busca.value.toLowerCase();
-      lista.querySelectorAll('tr').forEach(tr => {
-        tr.hidden = !tr.textContent.toLowerCase().includes(termo);
-      });
-    });
+    async function carregar() {
+      try {
+        ocupacao = await api.get('/quartos/ocupacao');
+        let visiveis = ocupacao;
+        if ($('so-disponiveis').checked) {
+          // GET /quartos/disponiveis: filtro feito no back-end com CriteriosQuarto.disponivel()
+          const ids = new Set((await api.get('/quartos/disponiveis')).map(q => q.id));
+          visiveis = ocupacao.filter(o => ids.has(o.quarto.id));
+        }
+        visiveis.sort((a, b) => a.quarto.numero.localeCompare(b.quarto.numero, 'pt-BR', { numeric: true }));
+        lista.innerHTML = visiveis.length ? visiveis.map(({ quarto: q, ocupacao: ocupados, vagas }) => `
+          <tr>
+            <td>${esc(q.numero)}</td>
+            <td>${q.andar}º</td>
+            <td>${esc(q.tipo)}</td>
+            <td>
+              <span class="ocupacao-barra"><span class="${vagas === 0 ? 'cheio' : ''}" style="width: ${(ocupados / q.capacidadeMaxima) * 100}%"></span></span>
+              ${ocupados}/${q.capacidadeMaxima}
+            </td>
+            <td>${selo(q.situacao)}</td>
+            <td class="acoes">
+              <button class="btn-small" data-acao="historico" data-id="${q.id}">Histórico</button>
+              <button class="btn-small" data-acao="editar" data-id="${q.id}">Editar</button>
+              <button class="btn-small perigo" data-acao="excluir" data-id="${q.id}">Excluir</button>
+            </td>
+          </tr>`).join('') : linhaVazia(6);
+      } catch (e) { tratarErro(e); }
+    }
 
-    
-    document.getElementById('novo').addEventListener('click', () => {
-      document.getElementById('numero').focus();
-    });
+    async function mostrarHistorico(quarto) {
+      try {
+        const internacoes = await api.get(`/quartos/${quarto.id}/internacoes`);
+        $('titulo-historico').textContent = `Histórico do quarto ${quarto.numero}`;
+        $('historico').innerHTML = internacoes.length ? internacoes.map(i => `
+          <tr>
+            <td>${esc(i.paciente.nome)}</td>
+            <td>${formatarData(i.dataEntrada)}</td>
+            <td>${i.dataEfetivaAlta ? formatarData(i.dataEfetivaAlta) : selo('ATIVA')}</td>
+            <td>${esc(i.profissional.nome)}</td>
+          </tr>`).join('') : linhaVazia(4, 'Este quarto ainda não teve internações.');
+        $('painel-historico').classList.remove('oculto');
+      } catch (e) { tratarErro(e); }
+    }
 
-    
-    lista.addEventListener('click', (e) => {
+    /** O tipo do quarto limita a capacidade máxima (regra também validada no back-end). */
+    function ajustarCapacidade() {
+      const max = Number($('tipo').selectedOptions[0].dataset.max);
+      $('capacidade').max = max;
+      if (Number($('capacidade').value) > max) $('capacidade').value = max;
+    }
+
+    function limpar() {
+      $('form').reset();
+      editandoId = null;
+      $('titulo-form').textContent = 'Cadastrar quarto';
+      ajustarCapacidade();
+    }
+
+    lista.addEventListener('click', async (e) => {
       const botao = e.target.closest('button[data-acao]');
       if (!botao) return;
-      const linha = botao.closest('tr');
+      const q = ocupacao.find(o => o.quarto.id === Number(botao.dataset.id)).quarto;
 
+      if (botao.dataset.acao === 'historico') return mostrarHistorico(q);
       if (botao.dataset.acao === 'excluir') {
-        if (confirm('Excluir este quarto?')) linha.remove();
-      } else {
-        const c = linha.children;
-        document.getElementById('numero').value = c[0].textContent;
-        document.getElementById('andar').value = parseInt(c[1].textContent);
-        document.getElementById('capacidade').value = c[2].textContent;
-        document.getElementById('situacao').value = c[4].textContent.trim();
-        linha.remove();
-        document.getElementById('numero').focus();
-      }
-    });
-
-    
-    document.getElementById('salvar').addEventListener('click', () => {
-      const numero = document.getElementById('numero').value.trim();
-      const andar = document.getElementById('andar').value;
-      const capacidade = document.getElementById('capacidade').value;
-      const situacao = document.getElementById('situacao').value;
-
-      if (!numero || !andar || !capacidade) {
-        alert('Preencha o número, o andar e a capacidade do quarto.');
+        if (!confirm(`Excluir o quarto ${q.numero}?`)) return;
+        try {
+          await api.del('/quartos/' + q.id);
+          avisar('Quarto excluído.');
+          carregar();
+        } catch (erro) { tratarErro(erro); }
         return;
       }
 
-      const classe = situacao === 'Ocupado' ? 'ocupado' : 'disponivel';
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td></td>
-        <td>${andar}º</td>
-        <td></td>
-        <td></td>
-        <td><span class="selo ${classe}"></span></td>
-        <td>
-          <button class="btn-small" data-acao="editar">Editar</button>
-          <button class="btn-small" data-acao="excluir">Excluir</button>
-        </td>`;
-      tr.children[0].textContent = numero;
-      tr.children[2].textContent = capacidade;
-      tr.children[3].textContent = (situacao === 'Ocupado' ? capacidade : 0) + '/' + capacidade;
-      tr.querySelector('.selo').textContent = situacao;
-      lista.appendChild(tr);
-
-      document.getElementById('numero').value = '';
-      document.getElementById('andar').value = '';
-      document.getElementById('capacidade').value = '';
-      document.getElementById('situacao').value = 'Disponível';
+      editandoId = q.id;
+      $('numero').value = q.numero;
+      $('andar').value = q.andar;
+      $('tipo').value = q.tipo;
+      ajustarCapacidade();
+      $('capacidade').value = q.capacidadeMaxima;
+      $('titulo-form').textContent = 'Editar quarto';
     });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = {
+        numero: $('numero').value.trim(),
+        andar: Number($('andar').value),
+        tipo: $('tipo').value,
+        capacidadeMaxima: Number($('capacidade').value)
+      };
+      try {
+        if (editandoId) {
+          await api.put('/quartos/' + editandoId, dados);
+          avisar('Quarto atualizado.');
+        } else {
+          await api.post('/quartos', dados);
+          avisar('Quarto cadastrado.');
+        }
+        limpar();
+        carregar();
+      } catch (erro) { tratarErro(erro); }
+    });
+
+    $('tipo').addEventListener('change', ajustarCapacidade);
+    $('so-disponiveis').addEventListener('change', carregar);
+    $('cancelar').addEventListener('click', limpar);
+    $('novo').addEventListener('click', () => { limpar(); $('numero').focus(); });
+    ativarBusca($('busca'), lista);
+
+    ajustarCapacidade();
+    carregar();
   </script>
 </body>
 </html>
