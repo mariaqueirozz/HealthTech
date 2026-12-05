@@ -36,7 +36,7 @@ public class ConsultaController {
         this.profissionalRepository = profissionalRepository;
     }
 
-    /** Ex.: GET /consultas?status=AGENDADA */
+    
     @GetMapping
     public List<Consulta> listar(@RequestParam(required = false) StatusConsulta status) {
         return status == null ? consultaRepository.findAll() : consultaRepository.findByStatus(status);
@@ -95,7 +95,7 @@ public class ConsultaController {
         return ResponseEntity.ok(consultaRepository.save(consulta));
     }
 
-    // ---------- Situação da consulta ----------
+    
 
     @PatchMapping("/{id}/confirmar")
     public ResponseEntity<Consulta> confirmar(@PathVariable Long id) {
@@ -122,7 +122,7 @@ public class ConsultaController {
         return executar(id, Consulta::marcarNaoComparecimento);
     }
 
-    /** Body: {"observacoes": "..."} — só durante ou após o atendimento. */
+    
     @PatchMapping("/{id}/observacoes")
     public ResponseEntity<Consulta> registrarObservacoes(@PathVariable Long id,
                                                          @RequestBody ObservacoesRequest dados) {
