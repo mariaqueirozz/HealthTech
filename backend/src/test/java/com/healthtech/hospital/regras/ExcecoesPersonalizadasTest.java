@@ -11,10 +11,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Verifica se as exceções personalizadas são lançadas nas situações previstas
- * (validação da compatibilidade entre profissional e modalidade de atendimento).
- */
+
 class ExcecoesPersonalizadasTest {
 
     private Paciente paciente() {
